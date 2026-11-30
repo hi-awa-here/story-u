@@ -778,9 +778,12 @@
     const editor = document.createElement('textarea');
     editor.className = 'inline-text-editor';
     editor.value = item.text || '';
+    const editorColor = item.color || '#2d2620';
     editor.style.fontFamily = item.fontFamily || "'Caveat', cursive";
     editor.style.fontSize = (item.fontSize || 24) + 'px';
-    editor.style.color = item.color || '#2d2620';
+    editor.style.color = editorColor;
+    editor.style.webkitTextFillColor = editorColor;
+    editor.style.caretColor = editorColor;
     editor.style.fontWeight = item.bold ? '700' : '400';
     editor.style.fontStyle = item.italic ? 'italic' : 'normal';
 

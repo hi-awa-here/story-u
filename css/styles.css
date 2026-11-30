@@ -812,6 +812,9 @@ body.is-dragging-item .canvas-item.selected {
   height: 100%;
   border: none;
   background: transparent;
+  color: var(--ink-primary);
+  -webkit-text-fill-color: currentColor;
+  caret-color: var(--ink-primary);
   outline: none;
   resize: none;
   text-align: center;
