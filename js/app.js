@@ -58,6 +58,7 @@
   const boldBtn = document.getElementById('boldBtn');
   const italicBtn = document.getElementById('italicBtn');
   const textBgSelect = document.getElementById('textBgSelect');
+  const textRadiusSelect = document.getElementById('textRadiusSelect');
 
   const photoFrameSelect = document.getElementById('photoFrameSelect');
   const photoCaptionInput = document.getElementById('photoCaptionInput');
@@ -521,6 +522,7 @@
     const box = document.createElement('div');
     const bgClass = item.bg && item.bg !== 'none' ? `text-bg-${item.bg}` : '';
     box.className = `text-box ${bgClass}`;
+    box.style.borderRadius = (item.borderRadius ?? 6) + 'px';
 
     const curve = Number(item.curve || 0);
 
@@ -874,6 +876,7 @@
       boldBtn.classList.toggle('active', Boolean(item.bold));
       italicBtn.classList.toggle('active', Boolean(item.italic));
       textBgSelect.value = item.bg || 'none';
+      textRadiusSelect.value = String(item.borderRadius ?? 6);
     } else if (item.type === 'photo') {
       inspectorTitle.textContent = 'Properti Foto';
       photoFrameSelect.value = item.frame || 'polaroid';
@@ -1548,6 +1551,13 @@
     const item = getSelectedItem();
     if (!item || item.type !== 'text') return;
     item.bg = textBgSelect.value;
+    rerenderSelectedItem();
+  });
+
+  textRadiusSelect.addEventListener('change', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'text') return;
+    item.borderRadius = Number(textRadiusSelect.value);
     rerenderSelectedItem();
   });
 
