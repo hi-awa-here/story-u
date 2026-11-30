@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buku Curhat — Catatan & Kenangan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Patrick+Hand&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header / Toolbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">📖</span>
+          <div>
+            <input
+              id="bookTitleInput"
+              class="book-title-input"
+              type="text"
+              value="Buku Curhatku"
+              aria-label="Judul Buku"
+              title="Klik untuk ubah judul buku"
+            />
+            <span class="save-status" id="saveStatus">Tersimpan otomatis</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <button class="tool-btn primary" id="addTextBtn" title="Tambah Teks Curhat">
+          <span class="icon">✍️</span>
+          <span>Tambah Teks</span>
+        </button>
+        <button class="tool-btn primary" id="addPhotoBtn" title="Tambah Foto dari Perangkat">
+          <span class="icon">🖼️</span>
+          <span>Tambah Foto</span>
+        </button>
+        <input type="file" id="photoFileInput" accept="image/*" multiple hidden />
+
+        <div class="divider-v"></div>
+
+        <div class="dropdown-wrap">
+          <button class="tool-btn" id="stickerMenuBtn" title="Tambah Stiker & Selotip">
+            <span class="icon">✨</span>
+            <span>Stiker</span>
+          </button>
+          <div class="popover-menu" id="stickerMenu" hidden>
+            <div class="popover-title">Pilih Stiker / Hiasan</div>
+            <div class="sticker-grid" id="stickerGrid"></div>
+          </div>
+        </div>
+
+        <div class="dropdown-wrap">
+          <button class="tool-btn" id="paperMenuBtn" title="Ganti Pola Kertas">
+            <span class="icon">📄</span>
+            <span>Kertas</span>
+          </button>
+          <div class="popover-menu" id="paperMenu" hidden>
+            <div class="popover-title">Gaya Kertas</div>
+            <div class="paper-options">
+              <button class="paper-opt" data-paper="lined">Bergaris</button>
+              <button class="paper-opt" data-paper="grid">Kotak-kotak</button>
+              <button class="paper-opt" data-paper="dotted">Titik-titik</button>
+              <button class="paper-opt" data-paper="blank">Polos Krem</button>
+              <button class="paper-opt" data-paper="vintage">Vintage</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="nav-pill">
+          <button class="tool-btn icon-only" id="prevSpreadBtn" title="Halaman Sebelumnya">◀</button>
+          <span class="page-indicator" id="pageIndicator">Hal 1–2 / 2</span>
+          <button class="tool-btn icon-only" id="nextSpreadBtn" title="Halaman Berikutnya">▶</button>
+        </div>
+        <button class="tool-btn" id="addSpreadBtn" title="Tambah Lembar Baru">+ Lembar</button>
+        <button class="tool-btn danger-ghost icon-only" id="deleteSpreadBtn" title="Hapus Lembar Ini">🗑️</button>
+
+        <div class="divider-v"></div>
+
+        <div class="dropdown-wrap">
+          <button class="tool-btn" id="fileMenuBtn" title="Backup & Cetak Buku">
+            <span class="icon">💾</span>
+            <span>Simpan</span>
+          </button>
+          <div class="popover-menu popover-right" id="fileMenu" hidden>
+            <div class="popover-title">Backup & Cetak</div>
+            <div class="paper-options">
+              <button type="button" class="paper-opt" id="exportJsonBtn">⬇ Simpan Backup (.json)</button>
+              <button type="button" class="paper-opt" id="importJsonBtn">⬆ Buka Backup (.json)</button>
+              <button type="button" class="paper-opt" id="printBookBtn">🖨️ Cetak / Simpan PDF</button>
+            </div>
+          </div>
+          <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Book Container -->
+      <div class="book-stage" id="bookStage">
+        <div class="mobile-page-tabs" id="mobilePageTabs">
+          <button type="button" class="mobile-page-tab active" data-side="left" id="mobileLeftTab">Halaman 1 (Kiri)</button>
+          <button type="button" class="mobile-page-tab" data-side="right" id="mobileRightTab">Halaman 2 (Kanan)</button>
+        </div>
+        <div class="book-cover">
+          <div class="book-ribbon" aria-hidden="true"></div>
+          <div class="book-pages-wrapper" id="bookSpread">
+            <!-- Left Page -->
+            <section class="book-page left-page" data-side="left" id="leftPage">
+              <div class="page-header">
+                <span class="page-date" contenteditable="true" spellcheck="false" data-placeholder="Tanggal / Judul..."></span>
+                <span class="page-number" id="leftPageNum">1</span>
+              </div>
+              <div class="page-canvas" id="leftCanvas" data-side="left"></div>
+            </section>
+
+            <!-- Center Spine -->
+            <div class="book-spine" aria-hidden="true">
+              <div class="spine-crease"></div>
+            </div>
+
+            <!-- Right Page -->
+            <section class="book-page right-page" data-side="right" id="rightPage">
+              <div class="page-header">
+                <span class="page-date" contenteditable="true" spellcheck="false" data-placeholder="Tanggal / Judul..."></span>
+                <span class="page-number" id="rightPageNum">2</span>
+              </div>
+              <div class="page-canvas" id="rightCanvas" data-side="right"></div>
+            </section>
+
+            <!-- 3D Page Flip Leaf Overlay -->
+            <div class="page-flip-leaf" id="pageFlipLeaf" aria-hidden="true">
+              <div class="leaf-face leaf-front"></div>
+              <div class="leaf-face leaf-back"></div>
+            </div>
+
+            <!-- Touch / Click Page Edge Zones -->
+            <button type="button" class="page-edge-zone edge-left" id="edgeLeftBtn" title="Balik ke halaman sebelumnya" aria-label="Halaman sebelumnya">
+              <span>‹</span>
+            </button>
+            <button type="button" class="page-edge-zone edge-right" id="edgeRightBtn" title="Balik ke halaman berikutnya" aria-label="Halaman berikutnya">
+              <span>›</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating / Docked Inspector Panel for Selected Item -->
+      <aside class="inspector" id="inspector" hidden>
+        <div class="inspector-header">
+          <span id="inspectorTitle">Properti Elemen</span>
+          <button class="close-btn" id="closeInspectorBtn" title="Tutup">✕</button>
+        </div>
+
+        <!-- Text-specific controls -->
+        <div class="inspector-section" id="textControls" hidden>
+          <label class="field-label">
+            <span>Isi Teks</span>
+            <textarea id="textContentInput" rows="3" placeholder="Tulis curhatanmu di sini..."></textarea>
+          </label>
+
+          <div class="field-row">
+            <label class="field-label grow">
+              <span>Font</span>
+              <select id="fontFamilySelect">
+                <option value="'Caveat', cursive">Caveat (Tulisan Tangan)</option>
+                <option value="'Patrick Hand', cursive">Patrick Hand (Santai)</option>
+                <option value="'Lora', serif">Lora (Klasik)</option>
+                <option value="'Playfair Display', serif">Playfair (Elegan)</option>
+                <option value="'Plus Jakarta Sans', sans-serif">Jakarta Sans (Modern)</option>
+              </select>
+            </label>
+            <label class="field-label">
+              <span>Warna</span>
+              <input type="color" id="textColorInput" value="#2d2620" />
+            </label>
+          </div>
+
+          <div class="field-label">
+            <div class="slider-head">
+              <span>Ukuran Teks</span>
+              <span class="val" id="fontSizeVal">24px</span>
+            </div>
+            <input type="range" id="fontSizeRange" min="12" max="72" value="24" />
+          </div>
+
+          <div class="field-label">
+            <div class="slider-head">
+              <span>Kelengkungan Teks</span>
+              <span class="val" id="curveVal">0</span>
+            </div>
+            <input type="range" id="curveRange" min="-100" max="100" value="0" />
+            <div class="curve-presets">
+              <button type="button" class="mini-btn" data-curve="-60">⌣ Cekung</button>
+              <button type="button" class="mini-btn" data-curve="0">― Lurus</button>
+              <button type="button" class="mini-btn" data-curve="60">⌢ Cembung</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <button type="button" class="toggle-btn" id="boldBtn" title="Tebal"><b>B</b></button>
+            <button type="button" class="toggle-btn" id="italicBtn" title="Miring"><i>I</i></button>
+            <label class="field-label grow inline">
+              <span>Latar</span>
+              <select id="textBgSelect">
+                <option value="none">Transparan</option>
+                <option value="sticky-yellow">Kertas Kuning</option>
+                <option value="sticky-pink">Kertas Pink</option>
+                <option value="sticky-mint">Kertas Mint</option>
+                <option value="ribbon">Pita Putih</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- Photo-specific controls -->
+        <div class="inspector-section" id="photoControls" hidden>
+          <label class="field-label">
+            <span>Gaya Bingkai Foto</span>
+            <select id="photoFrameSelect">
+              <option value="polaroid">Polaroid Klasik</option>
+              <option value="tape">Selotip (Washi Tape)</option>
+              <option value="rounded">Sudut Membulat</option>
+              <option value="circle">Lingkaran</option>
+              <option value="clean">Tanpa Bingkai</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>Keterangan Foto (Opsional)</span>
+            <input type="text" id="photoCaptionInput" placeholder="Contoh: Kenangan sore itu..." />
+          </label>
+        </div>
+
+        <!-- Common transform & layer controls -->
+        <div class="inspector-section">
+          <div class="field-label">
+            <div class="slider-head">
+              <span>Rotasi</span>
+              <span class="val" id="rotateVal">0°</span>
+            </div>
+            <input type="range" id="rotateRange" min="-180" max="180" value="0" />
+          </div>
+
+          <div class="field-label">
+            <div class="slider-head">
+              <span>Opasitas</span>
+              <span class="val" id="opacityVal">100%</span>
+            </div>
+            <input type="range" id="opacityRange" min="20" max="100" value="100" />
+          </div>
+
+          <div class="action-grid">
+            <button type="button" class="mini-btn" id="bringForwardBtn">⬆ Ke Depan</button>
+            <button type="button" class="mini-btn" id="sendBackwardBtn">⬇ Ke Belakang</button>
+            <button type="button" class="mini-btn" id="duplicateItemBtn">⧉ Duplikat</button>
+            <button type="button" class="mini-btn danger" id="deleteItemBtn">✕ Hapus</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Subtle Tip Bar -->
+    <footer class="bottom-hint">
+      <span>💡 Tips: Klik halaman kiri atau kanan lalu tambah teks/foto. Seret untuk memindahkan, tarik sudut untuk memperbesar/perkecil, atau seret bulatan atas untuk memutar.</span>
+    </footer>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

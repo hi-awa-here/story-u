@@ -1,0 +1,1436 @@
+(() => {
+  const STORAGE_KEY = 'buku_curhat_v1';
+  const STICKERS = ['🌸', '✨', '💛', '☕', '🌙', '🦋', '📌', '🎀', '🌿', '💭', '🧸', '📷', '💌', '⭐', '☁️'];
+
+  // DOM Elements
+  const bookTitleInput = document.getElementById('bookTitleInput');
+  const saveStatus = document.getElementById('saveStatus');
+  const bookSpreadEl = document.getElementById('bookSpread');
+  const leftPageEl = document.getElementById('leftPage');
+  const rightPageEl = document.getElementById('rightPage');
+  const leftCanvas = document.getElementById('leftCanvas');
+  const rightCanvas = document.getElementById('rightCanvas');
+  const leftPageNum = document.getElementById('leftPageNum');
+  const rightPageNum = document.getElementById('rightPageNum');
+  const leftDateEl = leftPageEl.querySelector('.page-date');
+  const rightDateEl = rightPageEl.querySelector('.page-date');
+
+  const addTextBtn = document.getElementById('addTextBtn');
+  const addPhotoBtn = document.getElementById('addPhotoBtn');
+  const photoFileInput = document.getElementById('photoFileInput');
+  const stickerMenuBtn = document.getElementById('stickerMenuBtn');
+  const stickerMenu = document.getElementById('stickerMenu');
+  const stickerGrid = document.getElementById('stickerGrid');
+  const paperMenuBtn = document.getElementById('paperMenuBtn');
+  const paperMenu = document.getElementById('paperMenu');
+
+  const prevSpreadBtn = document.getElementById('prevSpreadBtn');
+  const nextSpreadBtn = document.getElementById('nextSpreadBtn');
+  const addSpreadBtn = document.getElementById('addSpreadBtn');
+  const deleteSpreadBtn = document.getElementById('deleteSpreadBtn');
+  const pageIndicator = document.getElementById('pageIndicator');
+  const fileMenuBtn = document.getElementById('fileMenuBtn');
+  const fileMenu = document.getElementById('fileMenu');
+  const exportJsonBtn = document.getElementById('exportJsonBtn');
+  const importJsonBtn = document.getElementById('importJsonBtn');
+  const importJsonInput = document.getElementById('importJsonInput');
+  const printBookBtn = document.getElementById('printBookBtn');
+  const mobileLeftTab = document.getElementById('mobileLeftTab');
+  const mobileRightTab = document.getElementById('mobileRightTab');
+  const pageFlipLeaf = document.getElementById('pageFlipLeaf');
+  const edgeLeftBtn = document.getElementById('edgeLeftBtn');
+  const edgeRightBtn = document.getElementById('edgeRightBtn');
+
+  // Inspector Elements
+  const inspector = document.getElementById('inspector');
+  const inspectorTitle = document.getElementById('inspectorTitle');
+  const closeInspectorBtn = document.getElementById('closeInspectorBtn');
+  const textControls = document.getElementById('textControls');
+  const photoControls = document.getElementById('photoControls');
+
+  const textContentInput = document.getElementById('textContentInput');
+  const fontFamilySelect = document.getElementById('fontFamilySelect');
+  const textColorInput = document.getElementById('textColorInput');
+  const fontSizeRange = document.getElementById('fontSizeRange');
+  const fontSizeVal = document.getElementById('fontSizeVal');
+  const curveRange = document.getElementById('curveRange');
+  const curveVal = document.getElementById('curveVal');
+  const boldBtn = document.getElementById('boldBtn');
+  const italicBtn = document.getElementById('italicBtn');
+  const textBgSelect = document.getElementById('textBgSelect');
+
+  const photoFrameSelect = document.getElementById('photoFrameSelect');
+  const photoCaptionInput = document.getElementById('photoCaptionInput');
+
+  const rotateRange = document.getElementById('rotateRange');
+  const rotateVal = document.getElementById('rotateVal');
+  const opacityRange = document.getElementById('opacityRange');
+  const opacityVal = document.getElementById('opacityVal');
+  const bringForwardBtn = document.getElementById('bringForwardBtn');
+  const sendBackwardBtn = document.getElementById('sendBackwardBtn');
+  const duplicateItemBtn = document.getElementById('duplicateItemBtn');
+  const deleteItemBtn = document.getElementById('deleteItemBtn');
+
+  // App State
+  let state = loadState();
+  let activeSide = 'left';
+  let selected = null; // { side: 'left' | 'right', id: string }
+  let saveTimer = null;
+
+  function uid() {
+    return 'id_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+  }
+
+  function createEmptySpread() {
+    return {
+      id: uid(),
+      left: { dateText: '', items: [] },
+      right: { dateText: '', items: [] },
+    };
+  }
+
+  function createDefaultState() {
+    const spread = createEmptySpread();
+    spread.left.dateText = 'Hari ini';
+    spread.left.items = [
+      {
+        id: uid(),
+        type: 'text',
+        x: 10,
+        y: 10,
+        w: 80,
+        h: 22,
+        rotation: -2,
+        opacity: 100,
+        z: 1,
+        text: 'Cerita Hari Ini ✨',
+        fontFamily: "'Caveat', cursive",
+        fontSize: 34,
+        color: '#8c3f27',
+        curve: 55,
+        bold: true,
+        italic: false,
+        bg: 'none',
+      },
+      {
+        id: uid(),
+        type: 'text',
+        x: 12,
+        y: 38,
+        w: 76,
+        h: 28,
+        rotation: 1,
+        opacity: 100,
+        z: 2,
+        text: 'Tulis curhatanmu di sini, geser ke mana saja, atau tambahkan foto kenanganmu.',
+        fontFamily: "'Patrick Hand', cursive",
+        fontSize: 20,
+        color: '#2d2620',
+        curve: 0,
+        bold: false,
+        italic: false,
+        bg: 'sticky-yellow',
+      },
+      {
+        id: uid(),
+        type: 'sticker',
+        x: 72,
+        y: 72,
+        w: 16,
+        h: 14,
+        rotation: 12,
+        opacity: 100,
+        z: 3,
+        emoji: '🌸',
+      },
+    ];
+    spread.right.dateText = 'Catatan Kecil';
+    spread.right.items = [
+      {
+        id: uid(),
+        type: 'text',
+        x: 14,
+        y: 22,
+        w: 72,
+        h: 22,
+        rotation: 0,
+        opacity: 100,
+        z: 1,
+        text: 'Klik "+ Tambah Foto" untuk menempel foto di sini 📷',
+        fontFamily: "'Caveat', cursive",
+        fontSize: 24,
+        color: '#6b5b4d',
+        curve: -45,
+        bold: false,
+        italic: false,
+        bg: 'none',
+      },
+    ];
+
+    return {
+      title: 'Buku Curhatku',
+      paper: 'lined',
+      currentSpreadIndex: 0,
+      spreads: [spread],
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.spreads) && parsed.spreads.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.warn('Gagal memuat data:', e);
+    }
+    return createDefaultState();
+  }
+
+  function scheduleSave() {
+    saveStatus.textContent = 'Menyimpan...';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        saveStatus.textContent = 'Tersimpan otomatis';
+      } catch (e) {
+        saveStatus.textContent = 'Penyimpanan penuh (coba hapus foto besar)';
+      }
+    }, 250);
+  }
+
+  function currentSpread() {
+    return state.spreads[state.currentSpreadIndex];
+  }
+
+  function getSelectedItem() {
+    if (!selected) return null;
+    const spread = currentSpread();
+    const page = spread[selected.side];
+    return page.items.find((it) => it.id === selected.id) || null;
+  }
+
+  function isMobileSinglePage() {
+    return window.innerWidth <= 768;
+  }
+
+  function syncEdgeButtons() {
+    const idx = state.currentSpreadIndex;
+    const lastIdx = state.spreads.length - 1;
+    if (isMobileSinglePage()) {
+      edgeLeftBtn.disabled = idx === 0 && activeSide === 'left';
+      edgeRightBtn.disabled = idx === lastIdx && activeSide === 'right';
+    } else {
+      edgeLeftBtn.disabled = idx === 0;
+      edgeRightBtn.disabled = idx === lastIdx;
+    }
+  }
+
+  function setActiveSide(side) {
+    activeSide = side;
+    bookSpreadEl.setAttribute('data-active-side', side);
+    leftPageEl.classList.toggle('active-target', side === 'left');
+    rightPageEl.classList.toggle('active-target', side === 'right');
+    mobileLeftTab.classList.toggle('active', side === 'left');
+    mobileRightTab.classList.toggle('active', side === 'right');
+    syncEdgeButtons();
+  }
+
+  // Render Spread & Pages
+  function render() {
+    bookTitleInput.value = state.title || 'Buku Curhatku';
+    bookSpreadEl.setAttribute('data-paper', state.paper || 'lined');
+
+    document.querySelectorAll('.paper-opt').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.paper === state.paper);
+    });
+
+    const idx = state.currentSpreadIndex;
+    const totalPages = state.spreads.length * 2;
+    const leftNum = idx * 2 + 1;
+    const rightNum = idx * 2 + 2;
+
+    leftPageNum.textContent = leftNum;
+    rightPageNum.textContent = rightNum;
+    mobileLeftTab.textContent = `Hal. ${leftNum} (Kiri)`;
+    mobileRightTab.textContent = `Hal. ${rightNum} (Kanan)`;
+    pageIndicator.textContent = `Hal ${leftNum}–${rightNum} / ${totalPages}`;
+
+    prevSpreadBtn.disabled = idx === 0;
+    nextSpreadBtn.disabled = idx === state.spreads.length - 1;
+    deleteSpreadBtn.disabled = state.spreads.length <= 1;
+
+    const spread = currentSpread();
+    leftDateEl.textContent = spread.left.dateText || '';
+    rightDateEl.textContent = spread.right.dateText || '';
+
+    renderCanvas(leftCanvas, 'left', spread.left.items);
+    renderCanvas(rightCanvas, 'right', spread.right.items);
+
+    setActiveSide(activeSide);
+    syncInspector();
+  }
+
+  function renderCanvas(container, side, items) {
+    container.innerHTML = '';
+    const sorted = [...items].sort((a, b) => (a.z || 1) - (b.z || 1));
+
+    for (const item of sorted) {
+      const el = document.createElement('div');
+      el.className = 'canvas-item';
+      if (selected && selected.side === side && selected.id === item.id) {
+        el.classList.add('selected');
+      }
+      el.dataset.id = item.id;
+      el.dataset.side = side;
+
+      el.style.left = item.x + '%';
+      el.style.top = item.y + '%';
+      el.style.width = item.w + '%';
+      el.style.height = item.h + '%';
+      el.style.zIndex = item.z || 1;
+      el.style.opacity = (item.opacity ?? 100) / 100;
+      el.style.transform = `rotate(${item.rotation || 0}deg)`;
+
+      // Content
+      if (item.type === 'photo') {
+        el.appendChild(buildPhotoNode(item));
+      } else if (item.type === 'text') {
+        el.appendChild(buildTextNode(item, side));
+      } else if (item.type === 'sticker') {
+        el.appendChild(buildStickerNode(item));
+      }
+
+      // Handles
+      const handles = ['nw', 'ne', 'sw', 'se', 'e', 'w', 'rotate'];
+      for (const h of handles) {
+        const handle = document.createElement('div');
+        handle.className = `handle handle-${h}`;
+        handle.dataset.handle = h;
+        el.appendChild(handle);
+      }
+
+      attachItemInteractions(el, side, item.id);
+      container.appendChild(el);
+    }
+  }
+
+  function buildPhotoNode(item) {
+    const box = document.createElement('div');
+    const frame = item.frame || 'polaroid';
+    box.className = `photo-box photo-frame-${frame}`;
+
+    const img = document.createElement('img');
+    img.src = item.src;
+    img.alt = item.caption || 'Foto kenangan';
+    box.appendChild(img);
+
+    if (frame === 'polaroid' && item.caption) {
+      const cap = document.createElement('div');
+      cap.className = 'photo-caption';
+      cap.textContent = item.caption;
+      box.appendChild(cap);
+    }
+    return box;
+  }
+
+  function getCanvasRect(side) {
+    const primary = (side === 'left' ? leftCanvas : rightCanvas).getBoundingClientRect();
+    if (primary.width > 0 && primary.height > 0) return primary;
+    const fallback = (side === 'left' ? rightCanvas : leftCanvas).getBoundingClientRect();
+    if (fallback.width > 0 && fallback.height > 0) return fallback;
+    return { width: 420, height: 520 };
+  }
+
+  let measureCtx = null;
+  function measureTextWidth(item) {
+    if (!measureCtx) {
+      const c = document.createElement('canvas');
+      measureCtx = c.getContext('2d');
+    }
+    const fontSize = item.fontSize || 24;
+    const weight = item.bold ? '700' : '400';
+    const style = item.italic ? 'italic' : 'normal';
+    const family = item.fontFamily || "'Caveat', cursive";
+    measureCtx.font = `${style} ${weight} ${fontSize}px ${family}`;
+    const lines = String(item.text || ' ').split('\n');
+    return Math.max(...lines.map((l) => measureCtx.measureText(l || ' ').width), fontSize * 1.2);
+  }
+
+  function wrapTextLines(item, maxLineWidth) {
+    measureTextWidth(item);
+    const paragraphs = String(item.text || '').split('\n');
+    const wrapped = [];
+
+    for (const para of paragraphs) {
+      if (!para) {
+        wrapped.push('');
+        continue;
+      }
+      const words = para.split(/(\s+)/);
+      let current = '';
+
+      for (const token of words) {
+        const candidate = current + token;
+        if (measureCtx.measureText(candidate).width <= maxLineWidth) {
+          current = candidate;
+        } else if (!current.trim() && measureCtx.measureText(token).width > maxLineWidth) {
+          // Break single extra-long word character by character
+          let chunk = '';
+          for (const ch of token) {
+            if (measureCtx.measureText(chunk + ch).width > maxLineWidth && chunk) {
+              wrapped.push(chunk);
+              chunk = ch;
+            } else {
+              chunk += ch;
+            }
+          }
+          current = chunk;
+        } else {
+          if (current.trim()) wrapped.push(current.trimEnd());
+          current = token.trimStart();
+        }
+      }
+      if (current || wrapped.length === 0) {
+        wrapped.push(current.trimEnd());
+      }
+    }
+    return wrapped.length ? wrapped : [''];
+  }
+
+  function getCurvedMetrics(item, maxPxWidth) {
+    const curve = Number(item.curve || 0);
+    const fontSize = item.fontSize || 24;
+    const textW = measureTextWidth(item);
+    const vbW = item.customWidth
+      ? Math.round(clamp(maxPxWidth, Math.max(70, fontSize * 2.5), 2000))
+      : Math.round(clamp(textW + 32, Math.max(70, fontSize * 2.5), maxPxWidth));
+    const lines = wrapTextLines(item, Math.max(40, vbW - 32));
+    const lineHeight = Math.round(fontSize * 1.28);
+    const bend = (curve / 100) * (vbW * 0.34);
+    const arcRise = Math.abs(bend) * 0.55;
+    const vbH = Math.round(Math.max(lines.length * lineHeight + arcRise + 18, fontSize * 1.8));
+    const startBaseY = (bend > 0 ? arcRise * 0.85 : 0) + fontSize * 1.05 + 6;
+    return { vbW, vbH, lines, lineHeight, bend, startBaseY };
+  }
+
+  function fitTextItemBox(item, side) {
+    if (!item || item.type !== 'text') return;
+    const canvasRect = getCanvasRect(side);
+    const curve = Number(item.curve || 0);
+
+    if (curve === 0) {
+      const measurer = document.createElement('div');
+      measurer.style.position = 'fixed';
+      measurer.style.visibility = 'hidden';
+      measurer.style.pointerEvents = 'none';
+      measurer.style.left = '-9999px';
+      measurer.style.top = '-9999px';
+      measurer.style.boxSizing = 'border-box';
+      measurer.style.padding = '6px 12px';
+      measurer.style.lineHeight = '1.25';
+      measurer.style.whiteSpace = 'pre-wrap';
+      measurer.style.wordBreak = 'break-word';
+      measurer.style.overflowWrap = 'anywhere';
+      if (item.customWidth) {
+        measurer.style.width = Math.round((item.w / 100) * canvasRect.width) + 'px';
+      } else {
+        measurer.style.width = 'max-content';
+        measurer.style.maxWidth = Math.round(canvasRect.width * 0.86) + 'px';
+      }
+      measurer.style.fontFamily = item.fontFamily || "'Caveat', cursive";
+      measurer.style.fontSize = (item.fontSize || 24) + 'px';
+      measurer.style.fontWeight = item.bold ? '700' : '400';
+      measurer.style.fontStyle = item.italic ? 'italic' : 'normal';
+      measurer.textContent = item.text || ' ';
+
+      document.body.appendChild(measurer);
+      const rect = measurer.getBoundingClientRect();
+      document.body.removeChild(measurer);
+
+      if (!item.customWidth) {
+        item.w = clamp((rect.width / canvasRect.width) * 100, 6, 92);
+      }
+      item.h = clamp((rect.height / canvasRect.height) * 100, 4, 88);
+    } else {
+      const targetMaxW = item.customWidth
+        ? (item.w / 100) * canvasRect.width
+        : canvasRect.width * 0.9;
+      const { vbW, vbH } = getCurvedMetrics(item, targetMaxW);
+      if (!item.customWidth) {
+        item.w = clamp((vbW / canvasRect.width) * 100, 10, 94);
+      }
+      item.h = clamp((vbH / canvasRect.height) * 100, 5, 88);
+    }
+
+    item.x = clamp(item.x, -4, 96 - item.w * 0.4);
+    item.y = clamp(item.y, -4, 96 - item.h * 0.4);
+  }
+
+  function buildTextNode(item, side = activeSide) {
+    const box = document.createElement('div');
+    const bgClass = item.bg && item.bg !== 'none' ? `text-bg-${item.bg}` : '';
+    box.className = `text-box ${bgClass}`;
+
+    const curve = Number(item.curve || 0);
+
+    if (curve === 0) {
+      const span = document.createElement('div');
+      span.className = 'straight-text';
+      span.textContent = item.text || '';
+      span.style.fontFamily = item.fontFamily || "'Caveat', cursive";
+      span.style.fontSize = (item.fontSize || 24) + 'px';
+      span.style.color = item.color || '#2d2620';
+      span.style.fontWeight = item.bold ? '700' : '400';
+      span.style.fontStyle = item.italic ? 'italic' : 'normal';
+      box.appendChild(span);
+    } else {
+      // SVG Curved Text sized tightly to text content (supports multi-line wrap)
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const canvasRect = getCanvasRect(side);
+      const targetMaxW = item.customWidth
+        ? (item.w / 100) * canvasRect.width
+        : canvasRect.width * 0.9;
+      const { vbW, vbH, lines, lineHeight, bend, startBaseY } = getCurvedMetrics(item, targetMaxW);
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'curved-text-svg');
+      svg.setAttribute('viewBox', `0 0 ${vbW} ${vbH}`);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+      const defs = document.createElementNS(svgNS, 'defs');
+      svg.appendChild(defs);
+
+      lines.forEach((lineText, idx) => {
+        const lineBaseY = startBaseY + idx * lineHeight;
+        const lineCtrlY = lineBaseY - bend;
+        const pathId = `curve_${item.id}_${idx}`;
+
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('id', pathId);
+        path.setAttribute('d', `M 14,${lineBaseY} Q ${vbW / 2},${lineCtrlY} ${vbW - 14},${lineBaseY}`);
+        defs.appendChild(path);
+
+        const textEl = document.createElementNS(svgNS, 'text');
+        textEl.setAttribute('fill', item.color || '#2d2620');
+        textEl.setAttribute('font-family', item.fontFamily || "'Caveat', cursive");
+        textEl.setAttribute('font-size', String(item.fontSize || 24));
+        textEl.setAttribute('font-weight', item.bold ? '700' : '400');
+        textEl.setAttribute('font-style', item.italic ? 'italic' : 'normal');
+
+        const textPath = document.createElementNS(svgNS, 'textPath');
+        textPath.setAttribute('href', `#${pathId}`);
+        textPath.setAttribute('startOffset', '50%');
+        textPath.setAttribute('text-anchor', 'middle');
+        textPath.textContent = lineText;
+
+        textEl.appendChild(textPath);
+        svg.appendChild(textEl);
+      });
+
+      box.appendChild(svg);
+    }
+
+    return box;
+  }
+
+  function buildStickerNode(item) {
+    const box = document.createElement('div');
+    box.className = 'sticker-box';
+    box.textContent = item.emoji || '✨';
+    box.style.fontSize = 'clamp(28px, 5vw, 72px)';
+    return box;
+  }
+
+  // Drag, Resize, Rotate Interactions
+  function attachItemInteractions(el, side, id) {
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      setActiveSide(side);
+      selectItem(side, id);
+
+      const handleType = e.target.dataset.handle;
+      const canvasEl = side === 'left' ? leftCanvas : rightCanvas;
+      const canvasRect = canvasEl.getBoundingClientRect();
+      const item = getSelectedItem();
+      if (!item) return;
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const orig = {
+        x: item.x,
+        y: item.y,
+        w: item.w,
+        h: item.h,
+        rotation: item.rotation || 0,
+        fontSize: item.fontSize || 24,
+      };
+
+      const itemRect = el.getBoundingClientRect();
+      const centerX = itemRect.left + itemRect.width / 2;
+      const centerY = itemRect.top + itemRect.height / 2;
+      const startAngle = Math.atan2(startY - centerY, startX - centerX) * (180 / Math.PI);
+
+      el.setPointerCapture(e.pointerId);
+
+      function onMove(ev) {
+        const dxPct = ((ev.clientX - startX) / canvasRect.width) * 100;
+        const dyPct = ((ev.clientY - startY) / canvasRect.height) * 100;
+
+        if (!handleType) {
+          // Move
+          item.x = clamp(orig.x + dxPct, -10, 92);
+          item.y = clamp(orig.y + dyPct, -10, 92);
+          el.style.left = item.x + '%';
+          el.style.top = item.y + '%';
+        } else if (handleType === 'rotate') {
+          const angle = Math.atan2(ev.clientY - centerY, ev.clientX - centerX) * (180 / Math.PI);
+          let nextRot = Math.round(orig.rotation + (angle - startAngle));
+          if (nextRot > 180) nextRot -= 360;
+          if (nextRot < -180) nextRot += 360;
+          item.rotation = nextRot;
+          el.style.transform = `rotate(${nextRot}deg)`;
+          rotateRange.value = nextRot;
+          rotateVal.textContent = `${nextRot}°`;
+        } else {
+          // Corner Resize
+          let nx = orig.x;
+          let ny = orig.y;
+          let nw = orig.w;
+          let nh = orig.h;
+
+          if (handleType.includes('e')) nw = clamp(orig.w + dxPct, 8, 98);
+          if (handleType.includes('s')) nh = clamp(orig.h + dyPct, 6, 98);
+          if (handleType.includes('w')) {
+            const nextW = clamp(orig.w - dxPct, 8, 98);
+            nx = orig.x + (orig.w - nextW);
+            nw = nextW;
+          }
+          if (handleType.includes('n')) {
+            const nextH = clamp(orig.h - dyPct, 6, 98);
+            ny = orig.y + (orig.h - nextH);
+            nh = nextH;
+          }
+
+          if (item.type === 'text') {
+            item.customWidth = true;
+            item.x = nx;
+            item.w = clamp(nw, 10, 96);
+            fitTextItemBox(item, side);
+            if (handleType.includes('n')) item.y = orig.y + (orig.h - item.h);
+            el.style.left = item.x + '%';
+            el.style.top = item.y + '%';
+            el.style.width = item.w + '%';
+            el.style.height = item.h + '%';
+            const oldBox = el.querySelector('.text-box');
+            if (oldBox) oldBox.replaceWith(buildTextNode(item, side));
+          } else {
+            item.x = nx;
+            item.y = ny;
+            item.w = nw;
+            item.h = nh;
+            el.style.left = nx + '%';
+            el.style.top = ny + '%';
+            el.style.width = nw + '%';
+            el.style.height = nh + '%';
+          }
+        }
+      }
+
+      function onUp() {
+        el.removeEventListener('pointermove', onMove);
+        el.removeEventListener('pointerup', onUp);
+        scheduleSave();
+      }
+
+      el.addEventListener('pointermove', onMove);
+      el.addEventListener('pointerup', onUp);
+    });
+
+    el.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      const item = getSelectedItem();
+      if (item && item.type === 'text') {
+        textContentInput.focus();
+        textContentInput.select();
+      }
+    });
+  }
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  function selectItem(side, id) {
+    const changed = !selected || selected.side !== side || selected.id !== id;
+    selected = { side, id };
+    if (changed) {
+      document.querySelectorAll('.canvas-item.selected').forEach((n) => n.classList.remove('selected'));
+      const target = document.querySelector(`.canvas-item[data-side="${side}"][data-id="${id}"]`);
+      if (target) target.classList.add('selected');
+      syncInspector();
+    }
+  }
+
+  function deselectItem() {
+    selected = null;
+    document.querySelectorAll('.canvas-item.selected').forEach((n) => n.classList.remove('selected'));
+    syncInspector();
+  }
+
+  function syncInspector() {
+    const item = getSelectedItem();
+    if (!item) {
+      inspector.hidden = true;
+      return;
+    }
+
+    inspector.hidden = false;
+    textControls.hidden = item.type !== 'text';
+    photoControls.hidden = item.type !== 'photo';
+
+    if (item.type === 'text') {
+      inspectorTitle.textContent = 'Properti Teks';
+      textContentInput.value = item.text || '';
+      fontFamilySelect.value = item.fontFamily || "'Caveat', cursive";
+      textColorInput.value = item.color || '#2d2620';
+      fontSizeRange.value = item.fontSize || 24;
+      fontSizeVal.textContent = (item.fontSize || 24) + 'px';
+      curveRange.value = item.curve || 0;
+      curveVal.textContent = item.curve || 0;
+      boldBtn.classList.toggle('active', Boolean(item.bold));
+      italicBtn.classList.toggle('active', Boolean(item.italic));
+      textBgSelect.value = item.bg || 'none';
+    } else if (item.type === 'photo') {
+      inspectorTitle.textContent = 'Properti Foto';
+      photoFrameSelect.value = item.frame || 'polaroid';
+      photoCaptionInput.value = item.caption || '';
+    } else {
+      inspectorTitle.textContent = 'Properti Stiker';
+    }
+
+    rotateRange.value = item.rotation || 0;
+    rotateVal.textContent = (item.rotation || 0) + '°';
+    opacityRange.value = item.opacity ?? 100;
+    opacityVal.textContent = (item.opacity ?? 100) + '%';
+  }
+
+  function rerenderSelectedItem() {
+    if (!selected) return;
+    const spread = currentSpread();
+    const page = spread[selected.side];
+    const item = getSelectedItem();
+    if (item && item.type === 'text') {
+      fitTextItemBox(item, selected.side);
+    }
+    const container = selected.side === 'left' ? leftCanvas : rightCanvas;
+    renderCanvas(container, selected.side, page.items);
+    scheduleSave();
+  }
+
+  function maxZ(items) {
+    return items.reduce((m, it) => Math.max(m, it.z || 1), 0);
+  }
+
+  // Add Items
+  function addTextItem() {
+    const spread = currentSpread();
+    const page = spread[activeSide];
+    const newItem = {
+      id: uid(),
+      type: 'text',
+      x: 15 + Math.random() * 12,
+      y: 18 + Math.random() * 18,
+      w: 62,
+      h: 22,
+      rotation: 0,
+      opacity: 100,
+      z: maxZ(page.items) + 1,
+      text: 'Tulis curhatanmu di sini...',
+      fontFamily: "'Caveat', cursive",
+      fontSize: 26,
+      color: '#2d2620',
+      curve: 0,
+      bold: false,
+      italic: false,
+      bg: 'none',
+    };
+    fitTextItemBox(newItem, activeSide);
+    page.items.push(newItem);
+    selected = { side: activeSide, id: newItem.id };
+    render();
+    scheduleSave();
+    textContentInput.focus();
+    textContentInput.select();
+  }
+
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 900;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const isPng = file.type === 'image/png';
+          resolve(canvas.toDataURL(isPng ? 'image/png' : 'image/jpeg', 0.84));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function addPhotoFiles(files, targetSide = activeSide) {
+    const spread = currentSpread();
+    const page = spread[targetSide];
+
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) continue;
+      try {
+        const dataUrl = await compressImage(file);
+        const newItem = {
+          id: uid(),
+          type: 'photo',
+          x: 16 + Math.random() * 14,
+          y: 16 + Math.random() * 18,
+          w: 44,
+          h: 38,
+          rotation: Math.round((Math.random() - 0.5) * 8),
+          opacity: 100,
+          z: maxZ(page.items) + 1,
+          src: dataUrl,
+          frame: 'polaroid',
+          caption: '',
+        };
+        page.items.push(newItem);
+        selected = { side: targetSide, id: newItem.id };
+      } catch (err) {
+        console.error('Gagal memproses foto:', err);
+      }
+    }
+    render();
+    scheduleSave();
+  }
+
+  function addStickerItem(emoji) {
+    const spread = currentSpread();
+    const page = spread[activeSide];
+    const newItem = {
+      id: uid(),
+      type: 'sticker',
+      x: 35 + Math.random() * 15,
+      y: 35 + Math.random() * 15,
+      w: 16,
+      h: 14,
+      rotation: Math.round((Math.random() - 0.5) * 20),
+      opacity: 100,
+      z: maxZ(page.items) + 1,
+      emoji,
+    };
+    fitTextItemBox(newItem, activeSide);
+    page.items.push(newItem);
+    selected = { side: activeSide, id: newItem.id };
+    render();
+    scheduleSave();
+  }
+
+  // Event Listeners
+  bookTitleInput.addEventListener('input', () => {
+    state.title = bookTitleInput.value;
+    scheduleSave();
+  });
+
+  leftDateEl.addEventListener('input', () => {
+    currentSpread().left.dateText = leftDateEl.textContent;
+    scheduleSave();
+  });
+
+  rightDateEl.addEventListener('input', () => {
+    currentSpread().right.dateText = rightDateEl.textContent;
+    scheduleSave();
+  });
+
+  [leftPageEl, rightPageEl].forEach((pageEl) => {
+    const side = pageEl.dataset.side;
+    pageEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.canvas-item') || e.target.closest('.page-date')) return;
+      setActiveSide(side);
+      deselectItem();
+    });
+
+    // Drag & drop image files onto a page
+    pageEl.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      pageEl.classList.add('drag-over');
+      setActiveSide(side);
+    });
+    pageEl.addEventListener('dragleave', () => {
+      pageEl.classList.remove('drag-over');
+    });
+    pageEl.addEventListener('drop', (e) => {
+      e.preventDefault();
+      pageEl.classList.remove('drag-over');
+      if (e.dataTransfer?.files?.length) {
+        setActiveSide(side);
+        addPhotoFiles(e.dataTransfer.files, side);
+      }
+    });
+  });
+
+  let flipTimer = null;
+  function clearFlipLeaf() {
+    clearTimeout(flipTimer);
+    if (!pageFlipLeaf) return;
+    pageFlipLeaf.classList.remove('flip-next', 'flip-prev', 'dragging', 'settling');
+    pageFlipLeaf.style.transform = '';
+    pageFlipLeaf.style.left = '';
+    pageFlipLeaf.style.transformOrigin = '';
+  }
+
+  if (pageFlipLeaf) {
+    pageFlipLeaf.addEventListener('animationend', clearFlipLeaf);
+    pageFlipLeaf.addEventListener('transitionend', (e) => {
+      if (e.propertyName === 'transform' && pageFlipLeaf.classList.contains('settling')) {
+        clearFlipLeaf();
+      }
+    });
+  }
+
+  function triggerPageFlip(direction) {
+    if (!pageFlipLeaf) return;
+    clearFlipLeaf();
+    void pageFlipLeaf.offsetWidth; // restart animation cleanly
+    pageFlipLeaf.classList.add(direction === 'prev' ? 'flip-prev' : 'flip-next');
+    flipTimer = setTimeout(clearFlipLeaf, 560);
+  }
+
+  function turnPage(direction, skipAnimation = false) {
+    const idx = state.currentSpreadIndex;
+    const lastIdx = state.spreads.length - 1;
+
+    if (isMobileSinglePage()) {
+      if (direction === 'next') {
+        if (activeSide === 'left') {
+          deselectItem();
+          if (!skipAnimation) triggerPageFlip('next');
+          setActiveSide('right');
+          return true;
+        }
+        if (idx < lastIdx) {
+          state.currentSpreadIndex += 1;
+          activeSide = 'left';
+          deselectItem();
+          render();
+          if (!skipAnimation) triggerPageFlip('next');
+          scheduleSave();
+          return true;
+        }
+      } else {
+        if (activeSide === 'right') {
+          deselectItem();
+          if (!skipAnimation) triggerPageFlip('prev');
+          setActiveSide('left');
+          return true;
+        }
+        if (idx > 0) {
+          state.currentSpreadIndex -= 1;
+          activeSide = 'right';
+          deselectItem();
+          render();
+          if (!skipAnimation) triggerPageFlip('prev');
+          scheduleSave();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    if (direction === 'next' && idx < lastIdx) {
+      state.currentSpreadIndex += 1;
+      deselectItem();
+      render();
+      if (!skipAnimation) triggerPageFlip('next');
+      scheduleSave();
+      return true;
+    } else if (direction === 'prev' && idx > 0) {
+      state.currentSpreadIndex -= 1;
+      deselectItem();
+      render();
+      if (!skipAnimation) triggerPageFlip('prev');
+      scheduleSave();
+      return true;
+    }
+    return false;
+  }
+
+  function attachEdgeDrag(btn, direction) {
+    btn.addEventListener('pointerdown', (e) => {
+      if (btn.disabled) return;
+      e.stopPropagation();
+      btn.setPointerCapture(e.pointerId);
+
+      const spreadRect = bookSpreadEl.getBoundingClientRect();
+      const pageWidth = isMobileSinglePage() ? spreadRect.width : spreadRect.width / 2;
+      const maxAngle = isMobileSinglePage() ? 165 : 180;
+      const startX = e.clientX;
+      let progress = 0;
+      let moved = false;
+
+      clearFlipLeaf();
+      pageFlipLeaf.classList.add('dragging');
+      pageFlipLeaf.style.left = isMobileSinglePage() ? '0' : direction === 'next' ? '50%' : '0';
+      pageFlipLeaf.style.transformOrigin = direction === 'next' ? 'left center' : 'right center';
+      pageFlipLeaf.style.transform = 'translateZ(0) rotateY(0deg)';
+
+      function onMove(ev) {
+        const dx = ev.clientX - startX;
+        if (Math.abs(dx) > 6) moved = true;
+        const raw = direction === 'next' ? -dx : dx;
+        progress = clamp(raw / Math.max(pageWidth * 0.85, 120), 0, 1);
+        const angle = direction === 'next' ? -progress * maxAngle : progress * maxAngle;
+        pageFlipLeaf.style.transform = `translateZ(0) rotateY(${angle}deg)`;
+      }
+
+      function onEnd() {
+        btn.removeEventListener('pointermove', onMove);
+        btn.removeEventListener('pointerup', onEnd);
+        btn.removeEventListener('pointercancel', onEnd);
+
+        if (!moved) {
+          clearFlipLeaf();
+          turnPage(direction);
+          return;
+        }
+
+        pageFlipLeaf.classList.remove('dragging');
+        pageFlipLeaf.classList.add('settling');
+
+        if (progress >= 0.22 && turnPage(direction, true)) {
+          const endAngle = direction === 'next' ? -maxAngle : maxAngle;
+          requestAnimationFrame(() => {
+            pageFlipLeaf.style.transform = `translateZ(0) rotateY(${endAngle}deg)`;
+          });
+        } else {
+          requestAnimationFrame(() => {
+            pageFlipLeaf.style.transform = 'translateZ(0) rotateY(0deg)';
+          });
+        }
+        flipTimer = setTimeout(clearFlipLeaf, 400);
+      }
+
+      btn.addEventListener('pointermove', onMove);
+      btn.addEventListener('pointerup', onEnd);
+      btn.addEventListener('pointercancel', onEnd);
+    });
+  }
+
+  attachEdgeDrag(edgeLeftBtn, 'prev');
+  attachEdgeDrag(edgeRightBtn, 'next');
+
+  // Horizontal swipe on mobile/touch to flip pages
+  let touchStartX = null;
+  let touchStartY = null;
+  let touchIgnored = false;
+
+  bookSpreadEl.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      if (e.target.closest('.canvas-item') || e.target.closest('.page-date') || e.target.closest('.page-edge-zone')) {
+        touchIgnored = true;
+        return;
+      }
+      touchIgnored = false;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+
+  bookSpreadEl.addEventListener(
+    'touchend',
+    (e) => {
+      if (touchIgnored || touchStartX === null || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      touchStartX = null;
+      touchStartY = null;
+
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        turnPage(dx < 0 ? 'next' : 'prev');
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener('resize', syncEdgeButtons);
+
+  [mobileLeftTab, mobileRightTab].forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const side = tab.dataset.side;
+      if (side === activeSide) return;
+      if (selected && selected.side !== side) {
+        deselectItem();
+      }
+      triggerPageFlip(side === 'right' ? 'next' : 'prev');
+      setActiveSide(side);
+    });
+  });
+
+  addTextBtn.addEventListener('click', addTextItem);
+  addPhotoBtn.addEventListener('click', () => photoFileInput.click());
+  photoFileInput.addEventListener('change', () => {
+    if (photoFileInput.files.length) {
+      addPhotoFiles(photoFileInput.files, activeSide);
+      photoFileInput.value = '';
+    }
+  });
+
+  // Popover Menus
+  STICKERS.forEach((emoji) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sticker-choice';
+    btn.textContent = emoji;
+    btn.addEventListener('click', () => {
+      addStickerItem(emoji);
+      stickerMenu.hidden = true;
+    });
+    stickerGrid.appendChild(btn);
+  });
+
+  stickerMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    paperMenu.hidden = true;
+    fileMenu.hidden = true;
+    stickerMenu.hidden = !stickerMenu.hidden;
+  });
+
+  paperMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stickerMenu.hidden = true;
+    fileMenu.hidden = true;
+    paperMenu.hidden = !paperMenu.hidden;
+  });
+
+  fileMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    stickerMenu.hidden = true;
+    paperMenu.hidden = true;
+    fileMenu.hidden = !fileMenu.hidden;
+  });
+
+  document.querySelectorAll('#paperMenu .paper-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.paper = btn.dataset.paper;
+      paperMenu.hidden = true;
+      render();
+      scheduleSave();
+    });
+  });
+
+  exportJsonBtn.addEventListener('click', () => {
+    fileMenu.hidden = true;
+    const safeName = (state.title || 'buku-curhat')
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]+/gi, '-')
+      .replace(/^-|-$/g, '') || 'buku-curhat';
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importJsonBtn.addEventListener('click', () => {
+    fileMenu.hidden = true;
+    importJsonInput.click();
+  });
+
+  importJsonInput.addEventListener('change', () => {
+    const file = importJsonInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!parsed || !Array.isArray(parsed.spreads) || parsed.spreads.length === 0) {
+          alert('Format file backup tidak valid.');
+          return;
+        }
+        state = {
+          title: parsed.title || 'Buku Curhatku',
+          paper: parsed.paper || 'lined',
+          currentSpreadIndex: clamp(parsed.currentSpreadIndex || 0, 0, parsed.spreads.length - 1),
+          spreads: parsed.spreads,
+        };
+        deselectItem();
+        render();
+        scheduleSave();
+      } catch (err) {
+        alert('Gagal membaca file backup JSON.');
+      }
+    };
+    reader.readAsText(file);
+    importJsonInput.value = '';
+  });
+
+  printBookBtn.addEventListener('click', () => {
+    fileMenu.hidden = true;
+    deselectItem();
+    window.print();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.dropdown-wrap')) {
+      stickerMenu.hidden = true;
+      paperMenu.hidden = true;
+      fileMenu.hidden = true;
+    }
+  });
+
+  // Book Spread Navigation
+  prevSpreadBtn.addEventListener('click', () => {
+    if (state.currentSpreadIndex > 0) {
+      state.currentSpreadIndex -= 1;
+      deselectItem();
+      render();
+      triggerPageFlip('prev');
+      scheduleSave();
+    }
+  });
+
+  nextSpreadBtn.addEventListener('click', () => {
+    if (state.currentSpreadIndex < state.spreads.length - 1) {
+      state.currentSpreadIndex += 1;
+      deselectItem();
+      render();
+      triggerPageFlip('next');
+      scheduleSave();
+    }
+  });
+
+  addSpreadBtn.addEventListener('click', () => {
+    state.spreads.push(createEmptySpread());
+    state.currentSpreadIndex = state.spreads.length - 1;
+    deselectItem();
+    render();
+    triggerPageFlip('next');
+    scheduleSave();
+  });
+
+  deleteSpreadBtn.addEventListener('click', () => {
+    if (state.spreads.length <= 1) return;
+    if (!confirm('Hapus lembar buku ini beserta isinya?')) return;
+    state.spreads.splice(state.currentSpreadIndex, 1);
+    if (state.currentSpreadIndex >= state.spreads.length) {
+      state.currentSpreadIndex = state.spreads.length - 1;
+    }
+    deselectItem();
+    render();
+    scheduleSave();
+  });
+
+  // Inspector Listeners
+  closeInspectorBtn.addEventListener('click', deselectItem);
+
+  textContentInput.addEventListener('input', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'text') return;
+    item.text = textContentInput.value;
+    rerenderSelectedItem();
+  });
+
+  fontFamilySelect.addEventListener('change', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'text') return;
+    item.fontFamily = fontFamilySelect.value;
+    rerenderSelectedItem();
+  });
+
+  textColorInput.addEventListener('input', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'text') return;
+    item.color = textColorInput.value;
+    rerenderSelectedItem();
+  });
+
+  fontSizeRange.addEventListener('input', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'text') return;
+    item.fontSize = Number(fontSizeRange.value);
+    fontSizeVal.textContent = item.fontSize + 'px';
+    rerenderSelectedItem();
+  });
+
+  curveRange.addEventListener('input', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'text') return;
+    item.curve = Number(curveRange.value);
+    curveVal.textContent = item.curve;
+    rerenderSelectedItem();
+  });
+
+  document.querySelectorAll('.curve-presets .mini-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = getSelectedItem();
+      if (!item || item.type !== 'text') return;
+      item.curve = Number(btn.dataset.curve);
+      curveRange.value = item.curve;
+      curveVal.textContent = item.curve;
+      rerenderSelectedItem();
+    });
+  });
+
+  boldBtn.addEventListener('click', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'text') return;
+    item.bold = !item.bold;
+    boldBtn.classList.toggle('active', item.bold);
+    rerenderSelectedItem();
+  });
+
+  italicBtn.addEventListener('click', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'text') return;
+    item.italic = !item.italic;
+    italicBtn.classList.toggle('active', item.italic);
+    rerenderSelectedItem();
+  });
+
+  textBgSelect.addEventListener('change', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'text') return;
+    item.bg = textBgSelect.value;
+    rerenderSelectedItem();
+  });
+
+  photoFrameSelect.addEventListener('change', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'photo') return;
+    item.frame = photoFrameSelect.value;
+    rerenderSelectedItem();
+  });
+
+  photoCaptionInput.addEventListener('input', () => {
+    const item = getSelectedItem();
+    if (!item || item.type !== 'photo') return;
+    item.caption = photoCaptionInput.value;
+    rerenderSelectedItem();
+  });
+
+  rotateRange.addEventListener('input', () => {
+    const item = getSelectedItem();
+    if (!item) return;
+    item.rotation = Number(rotateRange.value);
+    rotateVal.textContent = item.rotation + '°';
+    const node = document.querySelector(`.canvas-item[data-side="${selected.side}"][data-id="${selected.id}"]`);
+    if (node) node.style.transform = `rotate(${item.rotation}deg)`;
+    scheduleSave();
+  });
+
+  opacityRange.addEventListener('input', () => {
+    const item = getSelectedItem();
+    if (!item) return;
+    item.opacity = Number(opacityRange.value);
+    opacityVal.textContent = item.opacity + '%';
+    const node = document.querySelector(`.canvas-item[data-side="${selected.side}"][data-id="${selected.id}"]`);
+    if (node) node.style.opacity = item.opacity / 100;
+    scheduleSave();
+  });
+
+  bringForwardBtn.addEventListener('click', () => {
+    const item = getSelectedItem();
+    if (!item) return;
+    const page = currentSpread()[selected.side];
+    item.z = maxZ(page.items) + 1;
+    rerenderSelectedItem();
+  });
+
+  sendBackwardBtn.addEventListener('click', () => {
+    const item = getSelectedItem();
+    if (!item) return;
+    item.z = Math.max(1, (item.z || 1) - 1);
+    rerenderSelectedItem();
+  });
+
+  duplicateItemBtn.addEventListener('click', () => {
+    const item = getSelectedItem();
+    if (!item) return;
+    const page = currentSpread()[selected.side];
+    const copy = {
+      ...JSON.parse(JSON.stringify(item)),
+      id: uid(),
+      x: clamp(item.x + 4, 0, 88),
+      y: clamp(item.y + 4, 0, 88),
+      z: maxZ(page.items) + 1,
+    };
+    page.items.push(copy);
+    selected = { side: selected.side, id: copy.id };
+    render();
+    scheduleSave();
+  });
+
+  function deleteSelected() {
+    if (!selected) return;
+    const page = currentSpread()[selected.side];
+    page.items = page.items.filter((it) => it.id !== selected.id);
+    deselectItem();
+    render();
+    scheduleSave();
+  }
+
+  deleteItemBtn.addEventListener('click', deleteSelected);
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable;
+    if (isEditing) return;
+
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
+      e.preventDefault();
+      deleteSelected();
+    } else if (e.key === 'Escape' && selected) {
+      deselectItem();
+    }
+  });
+
+  function fitSpreadTextItems() {
+    const spread = currentSpread();
+    ['left', 'right'].forEach((side) => {
+      spread[side].items.forEach((item) => {
+        if (item.type === 'text') fitTextItemBox(item, side);
+      });
+    });
+    render();
+  }
+
+  // Initial Render
+  render();
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(fitSpreadTextItems);
+  }
+})();
