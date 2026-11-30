@@ -742,6 +742,75 @@ body.is-dragging-item .canvas-item.selected {
   pointer-events: none;
 }
 
+/* Floating Quick Action Pill on Selected Item (for Mobile Edit & Inline Text) */
+.item-quick-actions {
+  position: absolute;
+  bottom: -42px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: #fffdf9;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(38, 25, 16, 0.2);
+  z-index: 35;
+  white-space: nowrap;
+}
+
+.canvas-item.selected:not(.editing-inline) .item-quick-actions {
+  display: flex;
+}
+
+/* On desktop, only show quick actions if user wants, or keep minimal (mobile-only for Edit icon) */
+@media (min-width: 769px) {
+  .item-quick-actions .quick-open-inspector {
+    display: none;
+  }
+}
+
+.quick-action-btn {
+  border: none;
+  background: #f5efe6;
+  color: var(--ink-primary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.quick-action-btn:hover {
+  background: #ebe0d0;
+}
+
+.quick-action-btn.danger {
+  color: #b92b27;
+  background: #fdecec;
+}
+
+/* Inline Text Editor directly on the page */
+.inline-text-editor {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  outline: none;
+  resize: none;
+  text-align: center;
+  line-height: 1.25;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  user-select: text;
+}
+
 /* Photo Item */
 .photo-box {
   width: 100%;
@@ -1335,6 +1404,7 @@ body.is-dragging-item .canvas-item.selected {
   .mobile-page-tabs,
   .page-flip-leaf,
   .page-edge-zone,
+  .item-quick-actions,
   .handle {
     display: none !important;
   }

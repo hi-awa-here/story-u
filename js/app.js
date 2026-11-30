@@ -76,6 +76,7 @@
   let state = loadState();
   let activeSide = 'left';
   let selected = null; // { side: 'left' | 'right', id: string }
+  let mobileInspectorOpen = false;
   let saveTimer = null;
 
   function uid() {
@@ -315,6 +316,50 @@
         el.appendChild(handle);
       }
 
+      // Floating Quick Action Pill (Edit icon for mobile, inline text edit, delete)
+      const quickBar = document.createElement('div');
+      quickBar.className = 'item-quick-actions';
+      quickBar.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+      if (item.type === 'text') {
+        const inlineBtn = document.createElement('button');
+        inlineBtn.type = 'button';
+        inlineBtn.className = 'quick-action-btn';
+        inlineBtn.textContent = '✎ Teks';
+        inlineBtn.title = 'Ubah isi teks langsung di halaman';
+        inlineBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          startInlineTextEdit(el, side, item);
+        });
+        quickBar.appendChild(inlineBtn);
+      }
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'quick-action-btn quick-open-inspector';
+      editBtn.textContent = '✏️ Edit';
+      editBtn.title = 'Buka panel edit properti';
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        mobileInspectorOpen = true;
+        syncInspector();
+      });
+      quickBar.appendChild(editBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'quick-action-btn danger';
+      delBtn.textContent = '🗑️';
+      delBtn.title = 'Hapus elemen';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selected = { side, id: item.id };
+        deleteSelected();
+      });
+      quickBar.appendChild(delBtn);
+
+      el.appendChild(quickBar);
+
       attachItemInteractions(el, side, item.id);
       container.appendChild(el);
     }
@@ -548,7 +593,12 @@
 
   // Drag, Resize, Rotate Interactions
   function attachItemInteractions(el, side, id) {
+    let lastTapTime = 0;
     el.addEventListener('pointerdown', (e) => {
+      if (el.classList.contains('editing-inline')) {
+        e.stopPropagation();
+        return;
+      }
       e.stopPropagation();
       setActiveSide(side);
       selectItem(side, id);
@@ -662,11 +712,22 @@
         }
       }
 
-      function onUp() {
+      function onUp(ev) {
         el.removeEventListener('pointermove', onMove);
         el.removeEventListener('pointerup', onUp);
         el.removeEventListener('pointercancel', onUp);
         document.body.classList.remove('is-dragging-item');
+
+        const movedDist = Math.hypot((ev?.clientX ?? startX) - startX, (ev?.clientY ?? startY) - startY);
+        if (!handleType && movedDist < 6 && item.type === 'text') {
+          const now = Date.now();
+          if (now - lastTapTime < 340) {
+            lastTapTime = 0;
+            startInlineTextEdit(el, side, item);
+            return;
+          }
+          lastTapTime = now;
+        }
 
         if (!handleType && !isMobileSinglePage()) {
           const otherSide = side === 'left' ? 'right' : 'left';
@@ -705,12 +766,64 @@
       el.addEventListener('pointercancel', onUp);
     });
 
+  function startInlineTextEdit(el, side, item) {
+    if (!item || item.type !== 'text' || el.classList.contains('editing-inline')) return;
+    el.classList.add('editing-inline');
+
+    const textBox = el.querySelector('.text-box');
+    if (!textBox) return;
+
+    const editor = document.createElement('textarea');
+    editor.className = 'inline-text-editor';
+    editor.value = item.text || '';
+    editor.style.fontFamily = item.fontFamily || "'Caveat', cursive";
+    editor.style.fontSize = (item.fontSize || 24) + 'px';
+    editor.style.color = item.color || '#2d2620';
+    editor.style.fontWeight = item.bold ? '700' : '400';
+    editor.style.fontStyle = item.italic ? 'italic' : 'normal';
+
+    textBox.innerHTML = '';
+    textBox.appendChild(editor);
+
+    editor.addEventListener('pointerdown', (e) => e.stopPropagation());
+    editor.addEventListener('input', () => {
+      item.text = editor.value;
+      textContentInput.value = editor.value;
+      fitTextItemBox(item, side);
+      el.style.left = item.x + '%';
+      el.style.top = item.y + '%';
+      el.style.width = item.w + '%';
+      el.style.height = item.h + '%';
+    });
+
+    function finishEdit() {
+      if (!el.classList.contains('editing-inline')) return;
+      el.classList.remove('editing-inline');
+      item.text = editor.value;
+      textContentInput.value = editor.value;
+      fitTextItemBox(item, side);
+      const container = side === 'left' ? leftCanvas : rightCanvas;
+      renderCanvas(container, side, currentSpread()[side].items);
+      scheduleSave();
+    }
+
+    editor.addEventListener('blur', finishEdit);
+    editor.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        editor.blur();
+      }
+    });
+
+    editor.focus();
+    editor.select();
+  }
+
     el.addEventListener('dblclick', (e) => {
       e.stopPropagation();
       const item = getSelectedItem();
       if (item && item.type === 'text') {
-        textContentInput.focus();
-        textContentInput.select();
+        startInlineTextEdit(el, side, item);
       }
     });
   }
@@ -723,6 +836,7 @@
     const changed = !selected || selected.side !== side || selected.id !== id;
     selected = { side, id };
     if (changed) {
+      mobileInspectorOpen = false;
       document.querySelectorAll('.canvas-item.selected').forEach((n) => n.classList.remove('selected'));
       const target = document.querySelector(`.canvas-item[data-side="${side}"][data-id="${id}"]`);
       if (target) target.classList.add('selected');
@@ -732,13 +846,14 @@
 
   function deselectItem() {
     selected = null;
+    mobileInspectorOpen = false;
     document.querySelectorAll('.canvas-item.selected').forEach((n) => n.classList.remove('selected'));
     syncInspector();
   }
 
   function syncInspector() {
     const item = getSelectedItem();
-    if (!item) {
+    if (!item || (isMobileSinglePage() && !mobileInspectorOpen)) {
       inspector.hidden = true;
       return;
     }
@@ -828,11 +943,14 @@
     };
     fitTextItemBox(newItem, activeSide);
     page.items.push(newItem);
+    mobileInspectorOpen = false;
     selected = { side: activeSide, id: newItem.id };
     render();
     scheduleSave();
-    textContentInput.focus();
-    textContentInput.select();
+    const targetEl = document.querySelector(`.canvas-item[data-side="${activeSide}"][data-id="${newItem.id}"]`);
+    if (targetEl) {
+      startInlineTextEdit(targetEl, activeSide, newItem);
+    }
   }
 
   function compressImage(file) {
@@ -1322,7 +1440,14 @@
   });
 
   // Inspector Listeners
-  closeInspectorBtn.addEventListener('click', deselectItem);
+  closeInspectorBtn.addEventListener('click', () => {
+    if (isMobileSinglePage()) {
+      mobileInspectorOpen = false;
+      syncInspector();
+    } else {
+      deselectItem();
+    }
+  });
 
   movePageSelect.addEventListener('change', () => {
     const item = getSelectedItem();
