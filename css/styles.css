@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light only;
   --desk-bg: #e7dfd2;
   --desk-accent: #d8ccb9;
   --cover-color: #5c3d28;
@@ -21,6 +22,13 @@
 
 * {
   box-sizing: border-box;
+}
+
+input,
+textarea,
+select,
+button {
+  color-scheme: light;
 }
 
 html,
