@@ -43,6 +43,7 @@ body {
     radial-gradient(circle at 82% 85%, rgba(184, 93, 59, 0.09), transparent 48%),
     linear-gradient(145deg, var(--desk-bg) 0%, var(--desk-accent) 100%);
   overflow: hidden;
+  overscroll-behavior: none;
   user-select: none;
 }
 
@@ -50,6 +51,8 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 /* Topbar */
@@ -1293,6 +1296,15 @@ body.is-dragging-item .canvas-item.selected {
   }
 
   /* Single-page view on mobile */
+  .book-pages-wrapper {
+    touch-action: none;
+  }
+
+  .page-date,
+  .inline-text-editor {
+    touch-action: auto;
+  }
+
   .book-spine {
     display: none;
   }
