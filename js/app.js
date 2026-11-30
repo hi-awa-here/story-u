@@ -34,6 +34,7 @@
   const exportJsonBtn = document.getElementById('exportJsonBtn');
   const importJsonBtn = document.getElementById('importJsonBtn');
   const importJsonInput = document.getElementById('importJsonInput');
+  const exportPdfBtn = document.getElementById('exportPdfBtn');
   const printBookBtn = document.getElementById('printBookBtn');
   const mobileLeftTab = document.getElementById('mobileLeftTab');
   const mobileRightTab = document.getElementById('mobileRightTab');
@@ -1389,6 +1390,89 @@
     };
     reader.readAsText(file);
     importJsonInput.value = '';
+  });
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) {
+        resolve();
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  exportPdfBtn.addEventListener('click', async () => {
+    const origLabel = exportPdfBtn.textContent;
+    exportPdfBtn.disabled = true;
+    exportPdfBtn.textContent = '⏳ Membuat PDF...';
+    deselectItem();
+
+    const origIdx = state.currentSpreadIndex;
+    const origSide = activeSide;
+
+    try {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const bookCoverEl = document.querySelector('.book-cover');
+
+      document.body.classList.add('pdf-exporting');
+
+      for (let i = 0; i < state.spreads.length; i++) {
+        state.currentSpreadIndex = i;
+        render();
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const canvas = await window.html2canvas(bookCoverEl, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: null,
+          logging: false,
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.92);
+        const margin = 8;
+        const maxW = pageW - margin * 2;
+        const maxH = pageH - margin * 2;
+        const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+        const drawW = canvas.width * ratio;
+        const drawH = canvas.height * ratio;
+        const x = (pageW - drawW) / 2;
+        const y = (pageH - drawH) / 2;
+
+        if (i > 0) pdf.addPage('a4', 'landscape');
+        pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH);
+      }
+
+      const safeName =
+        (state.title || 'buku-curhat')
+          .toLowerCase()
+          .replace(/[^a-z0-9-_]+/gi, '-')
+          .replace(/^-|-$/g, '') || 'buku-curhat';
+
+      pdf.save(`${safeName}.pdf`);
+    } catch (err) {
+      console.warn('Gagal unduh PDF langsung, membuka dialog cetak:', err);
+      window.print();
+    } finally {
+      document.body.classList.remove('pdf-exporting');
+      state.currentSpreadIndex = origIdx;
+      activeSide = origSide;
+      render();
+      fileMenu.hidden = true;
+      exportPdfBtn.disabled = false;
+      exportPdfBtn.textContent = origLabel;
+    }
   });
 
   printBookBtn.addEventListener('click', () => {

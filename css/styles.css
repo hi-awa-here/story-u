@@ -1409,6 +1409,32 @@ body.is-dragging-item .canvas-item.selected {
   }
 }
 
+/* Direct PDF Export Mode (forces clean 2-page spread even on mobile) */
+body.pdf-exporting .book-cover {
+  position: fixed !important;
+  left: -9999px !important;
+  top: 0 !important;
+  width: 1040px !important;
+  height: 702px !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 13px 15px !important;
+}
+
+body.pdf-exporting .book-spine {
+  display: block !important;
+}
+
+body.pdf-exporting .left-page,
+body.pdf-exporting .right-page {
+  display: flex !important;
+}
+
+body.pdf-exporting .page-edge-zone,
+body.pdf-exporting .book-ribbon {
+  display: none !important;
+}
+
 /* Print / Save as PDF */
 @page {
   size: A4 landscape;
@@ -1449,9 +1475,19 @@ body.is-dragging-item .canvas-item.selected {
     padding: 8px !important;
     width: 100% !important;
     height: 185mm !important;
+    max-width: none !important;
     max-height: none !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  .book-spine {
+    display: block !important;
+  }
+
+  .left-page,
+  .right-page {
+    display: flex !important;
   }
 
   .book-page,
