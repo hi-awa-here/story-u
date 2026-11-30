@@ -620,11 +620,29 @@
           }
 
           if (item.type === 'text') {
-            item.customWidth = true;
-            item.x = nx;
-            item.w = clamp(nw, 10, 96);
-            fitTextItemBox(item, side);
-            if (handleType.includes('n')) item.y = orig.y + (orig.h - item.h);
+            const isSideHandle = handleType === 'e' || handleType === 'w';
+            if (isSideHandle) {
+              // Side pill handles: widen/narrow box and reflow text lines
+              item.customWidth = true;
+              item.x = nx;
+              item.w = clamp(nw, 10, 96);
+              fitTextItemBox(item, side);
+            } else {
+              // 4 Corner handles: scale font size + box proportionally
+              const scaleW = nw / Math.max(orig.w, 1);
+              const scaleH = nh / Math.max(orig.h, 1);
+              const scale = (scaleW + scaleH) / 2;
+              const nextFont = clamp(Math.round(orig.fontSize * scale), 10, 96);
+              item.fontSize = nextFont;
+              if (item.customWidth) {
+                item.w = clamp(orig.w * (nextFont / Math.max(orig.fontSize, 1)), 10, 96);
+              }
+              fitTextItemBox(item, side);
+              if (handleType.includes('w')) item.x = orig.x + (orig.w - item.w);
+              if (handleType.includes('n')) item.y = orig.y + (orig.h - item.h);
+              fontSizeRange.value = clamp(item.fontSize, 12, 72);
+              fontSizeVal.textContent = item.fontSize + 'px';
+            }
             el.style.left = item.x + '%';
             el.style.top = item.y + '%';
             el.style.width = item.w + '%';
