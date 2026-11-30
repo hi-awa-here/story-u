@@ -98,12 +98,15 @@ body {
   border: 1px solid transparent;
   background: transparent;
   font-family: 'Playfair Display', serif;
-  font-size: 1.02rem;
+  font-size: 1.04rem;
   font-weight: 700;
-  color: var(--ink-primary);
+  color: #1f1914;
+  -webkit-text-fill-color: #1f1914;
+  opacity: 1;
   padding: 1px 6px;
   border-radius: 6px;
-  width: 175px;
+  width: 200px;
+  max-width: 100%;
   transition: border-color 0.15s, background 0.15s;
 }
 
@@ -1375,8 +1378,19 @@ body.is-dragging-item .canvas-item.selected {
 }
 
 @media (max-width: 480px) {
+  .brand {
+    gap: 7px;
+  }
+
   .book-title-input {
-    width: 108px;
+    width: 142px;
+    font-size: 0.9rem;
+    padding: 1px 4px;
+  }
+
+  .save-status {
+    padding-left: 4px;
+    font-size: 0.66rem;
   }
 
   #shareQuickBtn span:last-child {
