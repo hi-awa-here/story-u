@@ -1421,37 +1421,41 @@
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
 
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
-      const bookCoverEl = document.querySelector('.book-cover');
+      const paperBg = state.paper === 'vintage' ? '#f4ead5' : '#fcf9f2';
 
       document.body.classList.add('pdf-exporting');
+      let pdfPageCount = 0;
 
       for (let i = 0; i < state.spreads.length; i++) {
         state.currentSpreadIndex = i;
         render();
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-        const canvas = await window.html2canvas(bookCoverEl, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: null,
-          logging: false,
-        });
+        for (const pageEl of [leftPageEl, rightPageEl]) {
+          const canvas = await window.html2canvas(pageEl, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: paperBg,
+            logging: false,
+          });
 
-        const imgData = canvas.toDataURL('image/jpeg', 0.92);
-        const margin = 8;
-        const maxW = pageW - margin * 2;
-        const maxH = pageH - margin * 2;
-        const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
-        const drawW = canvas.width * ratio;
-        const drawH = canvas.height * ratio;
-        const x = (pageW - drawW) / 2;
-        const y = (pageH - drawH) / 2;
+          const imgData = canvas.toDataURL('image/jpeg', 0.92);
+          const margin = 6;
+          const maxW = pageW - margin * 2;
+          const maxH = pageH - margin * 2;
+          const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+          const drawW = canvas.width * ratio;
+          const drawH = canvas.height * ratio;
+          const x = (pageW - drawW) / 2;
+          const y = (pageH - drawH) / 2;
 
-        if (i > 0) pdf.addPage('a4', 'landscape');
-        pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH);
+          if (pdfPageCount > 0) pdf.addPage('a4', 'portrait');
+          pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH);
+          pdfPageCount += 1;
+        }
       }
 
       const safeName =
