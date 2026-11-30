@@ -1379,6 +1379,10 @@ body.is-dragging-item .canvas-item.selected {
     width: 108px;
   }
 
+  #shareQuickBtn span:last-child {
+    display: none;
+  }
+
   #fileMenuBtn span:last-child,
   #addSpreadBtn {
     font-size: 0.74rem;

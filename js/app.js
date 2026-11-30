@@ -36,6 +36,8 @@
   const importJsonInput = document.getElementById('importJsonInput');
   const exportPdfBtn = document.getElementById('exportPdfBtn');
   const printBookBtn = document.getElementById('printBookBtn');
+  const shareQuickBtn = document.getElementById('shareQuickBtn');
+  const copyShareLinkBtn = document.getElementById('copyShareLinkBtn');
   const mobileLeftTab = document.getElementById('mobileLeftTab');
   const mobileRightTab = document.getElementById('mobileRightTab');
   const pageFlipLeaf = document.getElementById('pageFlipLeaf');
@@ -1344,6 +1346,151 @@
     });
   });
 
+  function bytesToBase64Url(bytes) {
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64UrlToBytes(str) {
+    const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  async function encodeStateToHash(bookState) {
+    const json = JSON.stringify(bookState);
+    const rawBytes = new TextEncoder().encode(json);
+    if (typeof CompressionStream !== 'undefined') {
+      try {
+        const cs = new CompressionStream('gzip');
+        const writer = cs.writable.getWriter();
+        writer.write(rawBytes);
+        writer.close();
+        const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+        return 'g:' + bytesToBase64Url(compressed);
+      } catch (e) {
+        // fallback below
+      }
+    }
+    return 'u:' + bytesToBase64Url(rawBytes);
+  }
+
+  async function decodeStateFromHash(hash) {
+    if (!hash || !hash.startsWith('#story=')) return null;
+    const payload = hash.slice(7);
+    if (!payload) return null;
+
+    let json = '';
+    if (payload.startsWith('g:') && typeof DecompressionStream !== 'undefined') {
+      const bytes = base64UrlToBytes(payload.slice(2));
+      const ds = new DecompressionStream('gzip');
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const decompressed = await new Response(ds.readable).arrayBuffer();
+      json = new TextDecoder().decode(decompressed);
+    } else if (payload.startsWith('u:')) {
+      const bytes = base64UrlToBytes(payload.slice(2));
+      json = new TextDecoder().decode(bytes);
+    } else {
+      return null;
+    }
+
+    const parsed = JSON.parse(json);
+    if (!parsed || !Array.isArray(parsed.spreads) || parsed.spreads.length === 0) return null;
+    return {
+      title: parsed.title || 'Buku Curhatku',
+      paper: parsed.paper || 'lined',
+      currentSpreadIndex: clamp(parsed.currentSpreadIndex || 0, 0, parsed.spreads.length - 1),
+      spreads: parsed.spreads,
+    };
+  }
+
+  async function buildShareUrl() {
+    const encoded = await encodeStateToHash(state);
+    const base = window.location.origin + window.location.pathname;
+    return `${base}#story=${encoded}`;
+  }
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        // fallback below
+      }
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (e) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  async function handleShare(allowNativeShare) {
+    fileMenu.hidden = true;
+    try {
+      const shareUrl = await buildShareUrl();
+      window.history.replaceState(null, '', '#story=' + shareUrl.split('#story=')[1]);
+      const copied = await copyTextToClipboard(shareUrl);
+
+      if (allowNativeShare && navigator.share && isMobileSinglePage()) {
+        try {
+          await navigator.share({
+            title: state.title || 'Buku Curhatku',
+            text: `Lihat catatan "${state.title || 'Buku Curhatku'}"`,
+            url: shareUrl,
+          });
+          saveStatus.textContent = '✅ Link story dibagikan!';
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+
+      if (copied) {
+        const origText = copyShareLinkBtn.textContent;
+        copyShareLinkBtn.textContent = '✅ Link Tersalin!';
+        saveStatus.textContent = '✅ Link story tersalin! Siap dikirim';
+        setTimeout(() => {
+          copyShareLinkBtn.textContent = origText;
+        }, 2500);
+
+        if (shareUrl.length > 32000) {
+          alert(
+            'Link berhasil disalin! Catatan ini berisi foto berukuran besar sehingga link-nya cukup panjang—jika terpotong di chat (WhatsApp), gunakan Simpan Backup (.json) atau Unduh PDF.'
+          );
+        }
+      } else {
+        window.prompt('Salin link story ini:', shareUrl);
+      }
+    } catch (err) {
+      alert('Gagal membuat link story.');
+    }
+  }
+
+  copyShareLinkBtn.addEventListener('click', () => handleShare(false));
+  shareQuickBtn.addEventListener('click', () => handleShare(true));
+
   exportJsonBtn.addEventListener('click', () => {
     fileMenu.hidden = true;
     const safeName = (state.title || 'buku-curhat')
@@ -1753,9 +1900,30 @@
     render();
   }
 
+  async function loadSharedStoryFromHash() {
+    if (!window.location.hash.startsWith('#story=')) return false;
+    try {
+      const shared = await decodeStateFromHash(window.location.hash);
+      if (shared) {
+        state = shared;
+        deselectItem();
+        render();
+        fitSpreadTextItems();
+        saveStatus.textContent = 'Catatan dari link dibagikan';
+        return true;
+      }
+    } catch (e) {
+      console.warn('Gagal membuka link story:', e);
+    }
+    return false;
+  }
+
+  window.addEventListener('hashchange', loadSharedStoryFromHash);
+
   // Initial Render
   render();
   if (document.fonts?.ready) {
     document.fonts.ready.then(fitSpreadTextItems);
   }
+  loadSharedStoryFromHash();
 })();

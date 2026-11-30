@@ -88,14 +88,20 @@
 
         <div class="divider-v"></div>
 
+        <button class="tool-btn" id="shareQuickBtn" title="Salin Link Story untuk Dikirim">
+          <span class="icon">🔗</span>
+          <span>Bagikan</span>
+        </button>
+
         <div class="dropdown-wrap">
           <button class="tool-btn" id="fileMenuBtn" title="Backup & Cetak Buku">
             <span class="icon">💾</span>
             <span>Simpan</span>
           </button>
           <div class="popover-menu popover-right" id="fileMenu" hidden>
-            <div class="popover-title">Backup & Cetak</div>
+            <div class="popover-title">Bagikan, Backup & Cetak</div>
             <div class="paper-options">
+              <button type="button" class="paper-opt" id="copyShareLinkBtn">🔗 Salin Link Story</button>
               <button type="button" class="paper-opt" id="exportJsonBtn">⬇ Simpan Backup (.json)</button>
               <button type="button" class="paper-opt" id="importJsonBtn">⬆ Buka Backup (.json)</button>
               <button type="button" class="paper-opt" id="exportPdfBtn">📄 Unduh PDF</button>
