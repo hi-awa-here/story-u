@@ -1204,7 +1204,9 @@
 
         if (!moved) {
           clearFlipLeaf();
-          turnPage(direction);
+          if (!isMobileSinglePage()) {
+            turnPage(direction);
+          }
           return;
         }
 

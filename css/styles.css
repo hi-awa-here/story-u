@@ -531,7 +531,7 @@ body {
 @media (pointer: coarse) {
   .page-edge-zone {
     width: 32px;
-    opacity: 0.45;
+    opacity: 0;
   }
 }
 
