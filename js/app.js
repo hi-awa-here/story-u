@@ -70,6 +70,7 @@
   const sendBackwardBtn = document.getElementById('sendBackwardBtn');
   const duplicateItemBtn = document.getElementById('duplicateItemBtn');
   const deleteItemBtn = document.getElementById('deleteItemBtn');
+  const movePageSelect = document.getElementById('movePageSelect');
 
   // App State
   let state = loadState();
@@ -581,8 +582,11 @@
         const dyPct = ((ev.clientY - startY) / canvasRect.height) * 100;
 
         if (!handleType) {
-          // Move
-          item.x = clamp(orig.x + dxPct, -10, 92);
+          // Move (allow dragging across the center spine on desktop)
+          document.body.classList.add('is-dragging-item');
+          const minX = !isMobileSinglePage() && side === 'right' ? -115 : -10;
+          const maxX = !isMobileSinglePage() && side === 'left' ? 195 : 92;
+          item.x = clamp(orig.x + dxPct, minX, maxX);
           item.y = clamp(orig.y + dyPct, -10, 92);
           el.style.left = item.x + '%';
           el.style.top = item.y + '%';
@@ -643,11 +647,44 @@
       function onUp() {
         el.removeEventListener('pointermove', onMove);
         el.removeEventListener('pointerup', onUp);
+        el.removeEventListener('pointercancel', onUp);
+        document.body.classList.remove('is-dragging-item');
+
+        if (!handleType && !isMobileSinglePage()) {
+          const otherSide = side === 'left' ? 'right' : 'left';
+          const otherCanvas = otherSide === 'left' ? leftCanvas : rightCanvas;
+          const otherRect = otherCanvas.getBoundingClientRect();
+          const finalRect = el.getBoundingClientRect();
+          const centerFinalX = finalRect.left + finalRect.width / 2;
+
+          const crossedToRight = side === 'left' && centerFinalX >= otherRect.left;
+          const crossedToLeft = side === 'right' && centerFinalX <= otherRect.right;
+
+          if (crossedToRight || crossedToLeft) {
+            const spread = currentSpread();
+            spread[side].items = spread[side].items.filter((it) => it.id !== item.id);
+            item.x = clamp(((finalRect.left - otherRect.left) / otherRect.width) * 100, -5, 92);
+            item.y = clamp(((finalRect.top - otherRect.top) / otherRect.height) * 100, -5, 92);
+            item.z = maxZ(spread[otherSide].items) + 1;
+            spread[otherSide].items.push(item);
+            selected = { side: otherSide, id: item.id };
+            activeSide = otherSide;
+            render();
+            scheduleSave();
+            return;
+          }
+
+          // Keep on current page within normal bounds
+          item.x = clamp(item.x, -10, 92);
+          el.style.left = item.x + '%';
+        }
+
         scheduleSave();
       }
 
       el.addEventListener('pointermove', onMove);
       el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointercancel', onUp);
     });
 
     el.addEventListener('dblclick', (e) => {
@@ -716,6 +753,19 @@
     rotateVal.textContent = (item.rotation || 0) + '°';
     opacityRange.value = item.opacity ?? 100;
     opacityVal.textContent = (item.opacity ?? 100) + '%';
+
+    // Populate "Pindah ke Halaman" options
+    movePageSelect.innerHTML = '';
+    state.spreads.forEach((sp, spIdx) => {
+      ['left', 'right'].forEach((sideKey) => {
+        const pageNum = spIdx * 2 + (sideKey === 'left' ? 1 : 2);
+        const opt = document.createElement('option');
+        opt.value = `${spIdx}:${sideKey}`;
+        opt.textContent = `Halaman ${pageNum} (${sideKey === 'left' ? 'Kiri' : 'Kanan'})`;
+        movePageSelect.appendChild(opt);
+      });
+    });
+    movePageSelect.value = `${state.currentSpreadIndex}:${selected.side}`;
   }
 
   function rerenderSelectedItem() {
@@ -1255,6 +1305,35 @@
 
   // Inspector Listeners
   closeInspectorBtn.addEventListener('click', deselectItem);
+
+  movePageSelect.addEventListener('change', () => {
+    const item = getSelectedItem();
+    if (!item || !selected) return;
+    const [targetIdxStr, targetSide] = movePageSelect.value.split(':');
+    const targetIdx = Number(targetIdxStr);
+    if (
+      Number.isNaN(targetIdx) ||
+      !state.spreads[targetIdx] ||
+      (targetIdx === state.currentSpreadIndex && targetSide === selected.side)
+    ) {
+      return;
+    }
+
+    const oldPage = currentSpread()[selected.side];
+    oldPage.items = oldPage.items.filter((it) => it.id !== item.id);
+
+    const targetPage = state.spreads[targetIdx][targetSide];
+    item.z = maxZ(targetPage.items) + 1;
+    targetPage.items.push(item);
+
+    const dir = targetIdx > state.currentSpreadIndex ? 'next' : targetIdx < state.currentSpreadIndex ? 'prev' : null;
+    state.currentSpreadIndex = targetIdx;
+    activeSide = targetSide;
+    selected = { side: targetSide, id: item.id };
+    render();
+    if (dir) triggerPageFlip(dir);
+    scheduleSave();
+  });
 
   textContentInput.addEventListener('input', () => {
     const item = getSelectedItem();

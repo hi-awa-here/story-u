@@ -673,6 +673,16 @@ body {
   outline-offset: 4px;
 }
 
+body.is-dragging-item .book-pages-wrapper,
+body.is-dragging-item .book-page,
+body.is-dragging-item .page-canvas {
+  overflow: visible !important;
+}
+
+body.is-dragging-item .canvas-item.selected {
+  z-index: 45 !important;
+}
+
 /* Selection Handles */
 .handle {
   position: absolute;
