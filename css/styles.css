@@ -664,6 +664,10 @@ body.draw-mode-active .canvas-item {
 }
 
 /* Floating Draw Toolbar */
+.draw-toolbar[hidden] {
+  display: none !important;
+}
+
 .draw-toolbar {
   position: fixed;
   bottom: 16px;
