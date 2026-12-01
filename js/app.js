@@ -1644,7 +1644,7 @@
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
       const canvas = await window.html2canvas(targetPageEl, {
-        scale: 2,
+        scale: 4,
         useCORS: true,
         backgroundColor: paperBg,
         logging: false,
@@ -1708,13 +1708,13 @@
 
         for (const pageEl of [leftPageEl, rightPageEl]) {
           const canvas = await window.html2canvas(pageEl, {
-            scale: 2,
+            scale: 3,
             useCORS: true,
             backgroundColor: paperBg,
             logging: false,
           });
 
-          const imgData = canvas.toDataURL('image/jpeg', 0.92);
+          const imgData = canvas.toDataURL('image/jpeg', 0.95);
           const margin = 6;
           const maxW = pageW - margin * 2;
           const maxH = pageH - margin * 2;
