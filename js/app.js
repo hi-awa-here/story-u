@@ -16,6 +16,8 @@
   const rightPageEl = document.getElementById('rightPage');
   const leftCanvas = document.getElementById('leftCanvas');
   const rightCanvas = document.getElementById('rightCanvas');
+  const leftDrawLayer = document.getElementById('leftDrawLayer');
+  const rightDrawLayer = document.getElementById('rightDrawLayer');
   const leftPageNum = document.getElementById('leftPageNum');
   const rightPageNum = document.getElementById('rightPageNum');
   const leftDateEl = leftPageEl.querySelector('.page-date');
@@ -54,6 +56,19 @@
   const edgeRightBtn = document.getElementById('edgeRightBtn');
   const mobileNavCloseBtn = document.getElementById('mobileNavCloseBtn');
   const mobileNavOpenBtn = document.getElementById('mobileNavOpenBtn');
+  const drawModeBtn = document.getElementById('drawModeBtn');
+  const drawToolbar = document.getElementById('drawToolbar');
+  const drawColorInput = document.getElementById('drawColorInput');
+  const drawSizeRange = document.getElementById('drawSizeRange');
+  const drawUndoBtn = document.getElementById('drawUndoBtn');
+  const drawDoneBtn = document.getElementById('drawDoneBtn');
+
+  let drawState = {
+    active: false,
+    tool: 'pen',
+    color: '#2b241e',
+    size: 3.5,
+  };
 
   // Inspector Elements
   const inspector = document.getElementById('inspector');
@@ -296,6 +311,8 @@
 
     renderCanvas(leftCanvas, 'left', spread.left.items);
     renderCanvas(rightCanvas, 'right', spread.right.items);
+    renderDrawLayer(leftDrawLayer, spread.left.strokes || []);
+    renderDrawLayer(rightDrawLayer, spread.right.strokes || []);
 
     setActiveSide(activeSide);
     syncInspector();
@@ -1305,7 +1322,7 @@
     'touchstart',
     (e) => {
       if (e.touches.length !== 1) return;
-      if (e.target.closest('.canvas-item') || e.target.closest('.page-date') || e.target.closest('.page-edge-zone')) {
+      if (drawState.active || e.target.closest('.canvas-item') || e.target.closest('.page-date') || e.target.closest('.page-edge-zone')) {
         touchIgnored = true;
         return;
       }
@@ -2059,6 +2076,175 @@
       document.body.classList.remove('mobile-nav-collapsed');
     });
   }
+
+  // Freehand Drawing / Doodling Engine
+  function buildSmoothSvgPath(points) {
+    if (!points || points.length === 0) return '';
+    if (points.length === 1) {
+      const [x, y] = points[0];
+      return `M ${x} ${y} L ${x + 0.05} ${y + 0.05}`;
+    }
+    let d = `M ${points[0][0]} ${points[0][1]}`;
+    for (let i = 1; i < points.length - 1; i++) {
+      const midX = ((points[i][0] + points[i + 1][0]) / 2).toFixed(2);
+      const midY = ((points[i][1] + points[i + 1][1]) / 2).toFixed(2);
+      d += ` Q ${points[i][0]} ${points[i][1]} ${midX} ${midY}`;
+    }
+    const last = points[points.length - 1];
+    d += ` L ${last[0]} ${last[1]}`;
+    return d;
+  }
+
+  function renderDrawLayer(svgEl, strokes) {
+    if (!svgEl) return;
+    svgEl.innerHTML = '';
+    const svgNS = 'http://www.w3.org/2000/svg';
+    for (const s of strokes) {
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('d', buildSmoothSvgPath(s.points));
+      path.setAttribute('stroke', s.color || '#2b241e');
+      path.setAttribute('stroke-width', String(s.width || 3.5));
+      path.setAttribute('stroke-opacity', String(s.opacity ?? 1));
+      path.dataset.strokeId = s.id;
+      svgEl.appendChild(path);
+    }
+  }
+
+  function setDrawMode(enabled) {
+    drawState.active = enabled;
+    document.body.classList.toggle('draw-mode-active', enabled);
+    document.body.classList.toggle('draw-eraser', enabled && drawState.tool === 'eraser');
+    drawModeBtn.classList.toggle('primary', enabled);
+    drawToolbar.hidden = !enabled;
+    if (enabled) {
+      deselectItem();
+      stickerMenu.hidden = true;
+      paperMenu.hidden = true;
+      fileMenu.hidden = true;
+    }
+  }
+
+  drawModeBtn.addEventListener('click', () => setDrawMode(!drawState.active));
+  drawDoneBtn.addEventListener('click', () => setDrawMode(false));
+
+  document.querySelectorAll('[data-draw-tool]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      drawState.tool = btn.dataset.drawTool;
+      document.querySelectorAll('[data-draw-tool]').forEach((b) => b.classList.toggle('active', b === btn));
+      document.body.classList.toggle('draw-eraser', drawState.active && drawState.tool === 'eraser');
+    });
+  });
+
+  document.querySelectorAll('#drawColorSwatches .draw-swatch').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      drawState.color = btn.dataset.color;
+      drawColorInput.value = drawState.color;
+      document.querySelectorAll('#drawColorSwatches .draw-swatch').forEach((b) => b.classList.toggle('active', b === btn));
+      if (drawState.tool === 'eraser') {
+        drawState.tool = 'pen';
+        document.querySelectorAll('[data-draw-tool]').forEach((b) => b.classList.toggle('active', b.dataset.drawTool === 'pen'));
+        document.body.classList.remove('draw-eraser');
+      }
+    });
+  });
+
+  drawColorInput.addEventListener('input', () => {
+    drawState.color = drawColorInput.value;
+    document.querySelectorAll('#drawColorSwatches .draw-swatch').forEach((b) => b.classList.remove('active'));
+  });
+
+  drawSizeRange.addEventListener('input', () => {
+    drawState.size = Number(drawSizeRange.value);
+  });
+
+  drawUndoBtn.addEventListener('click', () => {
+    const page = currentSpread()[activeSide];
+    if (page.strokes && page.strokes.length > 0) {
+      page.strokes.pop();
+      renderDrawLayer(activeSide === 'left' ? leftDrawLayer : rightDrawLayer, page.strokes);
+      scheduleSave();
+    }
+  });
+
+  [leftDrawLayer, rightDrawLayer].forEach((svgEl) => {
+    const side = svgEl.dataset.side;
+    svgEl.addEventListener('pointerdown', (e) => {
+      if (!drawState.active) return;
+      e.stopPropagation();
+      setActiveSide(side);
+      svgEl.setPointerCapture(e.pointerId);
+
+      const page = currentSpread()[side];
+      if (!Array.isArray(page.strokes)) page.strokes = [];
+
+      const rect = svgEl.getBoundingClientRect();
+      const toPct = (ev) => [
+        Number(clamp(((ev.clientX - rect.left) / rect.width) * 100, 0, 100).toFixed(2)),
+        Number(clamp(((ev.clientY - rect.top) / rect.height) * 100, 0, 100).toFixed(2)),
+      ];
+
+      if (drawState.tool === 'eraser') {
+        function eraseAt(ev) {
+          const [ex, ey] = toPct(ev);
+          const before = page.strokes.length;
+          page.strokes = page.strokes.filter(
+            (s) => !s.points.some(([px, py]) => Math.hypot(px - ex, py - ey) < 4.5)
+          );
+          if (page.strokes.length !== before) {
+            renderDrawLayer(svgEl, page.strokes);
+          }
+        }
+        eraseAt(e);
+        function onEraseUp() {
+          svgEl.removeEventListener('pointermove', eraseAt);
+          svgEl.removeEventListener('pointerup', onEraseUp);
+          svgEl.removeEventListener('pointercancel', onEraseUp);
+          scheduleSave();
+        }
+        svgEl.addEventListener('pointermove', eraseAt);
+        svgEl.addEventListener('pointerup', onEraseUp);
+        svgEl.addEventListener('pointercancel', onEraseUp);
+        return;
+      }
+
+      const isHighlighter = drawState.tool === 'highlighter';
+      const stroke = {
+        id: uid(),
+        color: drawState.color,
+        width: isHighlighter ? Math.max(drawState.size * 3.2, 12) : drawState.size,
+        opacity: isHighlighter ? 0.35 : 1,
+        points: [toPct(e)],
+      };
+      page.strokes.push(stroke);
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const pathEl = document.createElementNS(svgNS, 'path');
+      pathEl.setAttribute('stroke', stroke.color);
+      pathEl.setAttribute('stroke-width', String(stroke.width));
+      pathEl.setAttribute('stroke-opacity', String(stroke.opacity));
+      pathEl.setAttribute('d', buildSmoothSvgPath(stroke.points));
+      svgEl.appendChild(pathEl);
+
+      function onDrawMove(ev) {
+        const pt = toPct(ev);
+        const last = stroke.points[stroke.points.length - 1];
+        if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 0.35) return;
+        stroke.points.push(pt);
+        pathEl.setAttribute('d', buildSmoothSvgPath(stroke.points));
+      }
+
+      function onDrawUp() {
+        svgEl.removeEventListener('pointermove', onDrawMove);
+        svgEl.removeEventListener('pointerup', onDrawUp);
+        svgEl.removeEventListener('pointercancel', onDrawUp);
+        scheduleSave();
+      }
+
+      svgEl.addEventListener('pointermove', onDrawMove);
+      svgEl.addEventListener('pointerup', onDrawUp);
+      svgEl.addEventListener('pointercancel', onDrawUp);
+    });
+  });
 
   // Initial Render
   render();

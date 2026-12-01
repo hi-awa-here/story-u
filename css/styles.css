@@ -632,6 +632,115 @@ body {
   }
 }
 
+/* Freeform Page Canvas & Draw Layer */
+.page-draw-layer {
+  position: absolute;
+  inset: 44px 0 0 0;
+  width: 100%;
+  height: calc(100% - 44px);
+  pointer-events: none;
+  z-index: 12;
+  touch-action: none;
+}
+
+.page-draw-layer path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+body.draw-mode-active .page-draw-layer {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+body.draw-mode-active.draw-eraser .page-draw-layer {
+  cursor: pointer;
+}
+
+body.draw-mode-active .canvas-item {
+  pointer-events: none;
+}
+
+/* Floating Draw Toolbar */
+.draw-toolbar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 55;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 11px;
+  background-color: #f8f4ec;
+  border: 1px solid #d7cdbc;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(35, 24, 15, 0.16);
+  max-width: min(94vw, 660px);
+}
+
+.draw-tools-group,
+.draw-colors-group,
+.draw-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.draw-tool-btn {
+  border: 1px solid #d7cdbc;
+  background-color: #fcfaf5;
+  color: #2b241e;
+  -webkit-text-fill-color: #2b241e;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.draw-tool-btn.active,
+.draw-tool-btn.primary {
+  background-color: #2b241e;
+  color: #fcf9f2;
+  -webkit-text-fill-color: #fcf9f2;
+  border-color: #2b241e;
+}
+
+.draw-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(43, 36, 30, 0.25);
+  padding: 0;
+  cursor: pointer;
+}
+
+.draw-swatch.active {
+  box-shadow: 0 0 0 2px #f8f4ec, 0 0 0 3.5px #2b241e;
+}
+
+.draw-colors-group input[type='color'] {
+  width: 24px;
+  height: 24px;
+  padding: 1px;
+  border: 1px solid #d7cdbc;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.draw-size-group input[type='range'] {
+  width: 74px;
+  accent-color: #2b241e;
+  cursor: pointer;
+}
+
 /* Book Pages */
 .book-page {
   flex: 1;
@@ -1378,8 +1487,8 @@ body.is-dragging-item .canvas-item.selected {
     order: 3;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
     padding-top: 5px;
     border-top: 1px solid #e2d8c8;
   }
@@ -1663,6 +1772,7 @@ body.pdf-exporting .book-ribbon {
   .mobile-page-tabs,
   .mobile-nav-close,
   .mobile-nav-pill,
+  .draw-toolbar,
   .page-flip-leaf,
   .page-flip-shadow,
   .page-edge-zone,
