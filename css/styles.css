@@ -1242,6 +1242,11 @@ body.is-dragging-item .canvas-item.selected {
   display: none;
 }
 
+.mobile-nav-close,
+.mobile-nav-pill {
+  display: none;
+}
+
 /* Responsive adjustments */
 @media (max-width: 1024px) {
   .topbar {
@@ -1266,6 +1271,44 @@ body.is-dragging-item .canvas-item.selected {
 }
 
 @media (max-width: 768px) {
+  .mobile-nav-close {
+    display: inline-flex;
+    padding: 5px 6px;
+  }
+
+  .mobile-nav-pill {
+    position: fixed;
+    top: 8px;
+    right: 10px;
+    z-index: 45;
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid #d7cdbc;
+    background-color: #fcfaf5;
+    color: #2b241e;
+    -webkit-text-fill-color: #2b241e;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(35, 24, 15, 0.14);
+    cursor: pointer;
+  }
+
+  body.mobile-nav-collapsed .topbar {
+    display: none;
+  }
+
+  body.mobile-nav-collapsed .mobile-nav-pill {
+    display: inline-flex;
+  }
+
+  body.mobile-nav-collapsed .workspace {
+    padding-top: 10px;
+  }
+
   .topbar {
     gap: 5px;
     padding: 6px 8px;
@@ -1618,6 +1661,8 @@ body.pdf-exporting .book-ribbon {
   .inspector,
   .bottom-hint,
   .mobile-page-tabs,
+  .mobile-nav-close,
+  .mobile-nav-pill,
   .page-flip-leaf,
   .page-flip-shadow,
   .page-edge-zone,

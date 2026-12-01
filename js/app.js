@@ -52,6 +52,8 @@
   const pageFlipShadow = document.getElementById('pageFlipShadow');
   const edgeLeftBtn = document.getElementById('edgeLeftBtn');
   const edgeRightBtn = document.getElementById('edgeRightBtn');
+  const mobileNavCloseBtn = document.getElementById('mobileNavCloseBtn');
+  const mobileNavOpenBtn = document.getElementById('mobileNavOpenBtn');
 
   // Inspector Elements
   const inspector = document.getElementById('inspector');
@@ -2044,6 +2046,19 @@
   }
 
   window.addEventListener('hashchange', loadSharedStoryFromHash);
+
+  if (mobileNavCloseBtn && mobileNavOpenBtn) {
+    mobileNavCloseBtn.addEventListener('click', () => {
+      stickerMenu.hidden = true;
+      paperMenu.hidden = true;
+      fileMenu.hidden = true;
+      document.body.classList.add('mobile-nav-collapsed');
+    });
+
+    mobileNavOpenBtn.addEventListener('click', () => {
+      document.body.classList.remove('mobile-nav-collapsed');
+    });
+  }
 
   // Initial Render
   render();
