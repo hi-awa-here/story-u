@@ -1267,8 +1267,8 @@ body.is-dragging-item .canvas-item.selected {
 
 @media (max-width: 768px) {
   .topbar {
-    gap: 6px;
-    padding: 8px 10px;
+    gap: 5px;
+    padding: 6px 10px;
   }
 
   .topbar-left {
@@ -1276,42 +1276,67 @@ body.is-dragging-item .canvas-item.selected {
     min-width: 0;
   }
 
+  .brand {
+    gap: 6px;
+  }
+
   .brand-icon {
-    width: 30px;
-    height: 30px;
-    font-size: 1rem;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
   }
 
   .book-title-input {
-    width: 135px;
-    font-size: 0.94rem;
+    width: 118px;
+    font-size: 0.88rem;
+    padding: 1px 4px;
+  }
+
+  .save-status {
+    display: none;
   }
 
   .topbar-right {
-    gap: 4px;
+    gap: 3px;
+    flex-shrink: 0;
   }
 
   .topbar-right .divider-v {
     display: none;
   }
 
+  .nav-pill {
+    padding: 1px;
+  }
+
+  .nav-pill .tool-btn {
+    padding: 4px 5px;
+  }
+
   .page-indicator {
-    min-width: 62px;
-    font-size: 0.72rem;
+    min-width: 52px;
+    font-size: 0.7rem;
   }
 
   .topbar-center {
     order: 3;
     width: 100%;
-    justify-content: space-between;
-    overflow-x: auto;
-    padding-top: 6px;
-    border-top: 1px solid var(--border-soft);
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    padding-top: 5px;
+    border-top: 1px solid #e2d8c8;
   }
 
-  .topbar-center::-webkit-scrollbar {
-    display: none;
+  .topbar-center .dropdown-wrap {
+    display: flex;
+  }
+
+  .topbar-center .tool-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 5px 6px;
+    font-size: 0.75rem;
   }
 
   .topbar-center .divider-v {
@@ -1319,18 +1344,34 @@ body.is-dragging-item .canvas-item.selected {
   }
 
   .tool-btn {
-    padding: 6px 9px;
-    font-size: 0.78rem;
+    padding: 5px 8px;
+    font-size: 0.75rem;
     gap: 4px;
+  }
+
+  #shareQuickBtn span,
+  #fileMenuBtn span {
+    display: none;
+  }
+
+  #shareQuickBtn,
+  #fileMenuBtn,
+  #deleteSpreadBtn {
+    padding: 5px 7px;
+  }
+
+  #addSpreadBtn {
+    padding: 5px 7px;
+    font-size: 0.72rem;
   }
 
   .popover-menu {
     position: fixed;
-    top: 96px;
+    top: 84px;
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: min(290px, 90vw);
+    width: min(290px, 92vw);
   }
 
   .popover-menu.popover-right {
@@ -1339,13 +1380,13 @@ body.is-dragging-item .canvas-item.selected {
   }
 
   .workspace {
-    padding: 10px 12px 14px;
+    padding: 6px 10px 10px;
     align-items: stretch;
   }
 
   .book-stage {
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     height: 100%;
   }
 
@@ -1353,11 +1394,11 @@ body.is-dragging-item .canvas-item.selected {
     display: flex;
     width: 100%;
     max-width: 440px;
-    background: rgba(255, 253, 249, 0.85);
-    border: 1px solid var(--border-soft);
-    border-radius: 10px;
-    padding: 3px;
-    gap: 4px;
+    background: #f7f3eb;
+    border: 1px solid #d7cdbc;
+    border-radius: 8px;
+    padding: 2px;
+    gap: 3px;
     flex-shrink: 0;
   }
 
@@ -1365,10 +1406,10 @@ body.is-dragging-item .canvas-item.selected {
     flex: 1;
     border: none;
     background-color: #f7f3eb;
-    padding: 6px 10px;
-    border-radius: 7px;
+    padding: 4px 8px;
+    border-radius: 6px;
     font-family: inherit;
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 600;
     color: #5e544a;
     -webkit-text-fill-color: #5e544a;
@@ -1478,29 +1519,19 @@ body.is-dragging-item .canvas-item.selected {
 }
 
 @media (max-width: 480px) {
-  .brand {
-    gap: 7px;
-  }
-
-  .book-title-input {
-    width: 142px;
-    font-size: 0.9rem;
-    padding: 1px 4px;
-  }
-
-  .save-status {
-    padding-left: 4px;
-    font-size: 0.66rem;
-  }
-
-  #shareQuickBtn span:last-child {
+  .brand-icon {
     display: none;
   }
 
-  #fileMenuBtn span:last-child,
-  #addSpreadBtn {
-    font-size: 0.74rem;
-    padding: 6px 8px;
+  .book-title-input {
+    width: 112px;
+    font-size: 0.85rem;
+    padding: 1px 2px;
+  }
+
+  .page-indicator {
+    min-width: 48px;
+    font-size: 0.68rem;
   }
 }
 
