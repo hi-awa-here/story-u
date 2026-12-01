@@ -47,6 +47,7 @@
   const mobileLeftTab = document.getElementById('mobileLeftTab');
   const mobileRightTab = document.getElementById('mobileRightTab');
   const pageFlipLeaf = document.getElementById('pageFlipLeaf');
+  const pageFlipShadow = document.getElementById('pageFlipShadow');
   const edgeLeftBtn = document.getElementById('edgeLeftBtn');
   const edgeRightBtn = document.getElementById('edgeRightBtn');
 
@@ -1101,6 +1102,10 @@
   let flipTimer = null;
   function clearFlipLeaf() {
     clearTimeout(flipTimer);
+    if (pageFlipShadow) {
+      pageFlipShadow.classList.remove('active', 'dragging', 'settling');
+      pageFlipShadow.style.opacity = '';
+    }
     if (!pageFlipLeaf) return;
     pageFlipLeaf.classList.remove('flip-next', 'flip-prev', 'dragging', 'settling');
     pageFlipLeaf.style.transform = '';
@@ -1121,8 +1126,9 @@
     if (!pageFlipLeaf) return;
     clearFlipLeaf();
     void pageFlipLeaf.offsetWidth; // restart animation cleanly
+    if (pageFlipShadow) pageFlipShadow.classList.add('active');
     pageFlipLeaf.classList.add(direction === 'prev' ? 'flip-prev' : 'flip-next');
-    flipTimer = setTimeout(clearFlipLeaf, 560);
+    flipTimer = setTimeout(clearFlipLeaf, 660);
   }
 
   function turnPage(direction, skipAnimation = false) {
@@ -1192,13 +1198,17 @@
 
       const spreadRect = bookSpreadEl.getBoundingClientRect();
       const pageWidth = isMobileSinglePage() ? spreadRect.width : spreadRect.width / 2;
-      const maxAngle = isMobileSinglePage() ? 165 : 180;
+      const maxAngle = 180;
       const startX = e.clientX;
       let progress = 0;
       let moved = false;
 
       clearFlipLeaf();
       pageFlipLeaf.classList.add('dragging');
+      if (pageFlipShadow) {
+        pageFlipShadow.classList.add('dragging');
+        pageFlipShadow.style.opacity = '0';
+      }
       pageFlipLeaf.style.left = isMobileSinglePage() ? '0' : direction === 'next' ? '50%' : '0';
       pageFlipLeaf.style.transformOrigin = direction === 'next' ? 'left center' : 'right center';
       pageFlipLeaf.style.transform = 'translateZ(0) rotateY(0deg)';
@@ -1210,6 +1220,9 @@
         progress = clamp(raw / Math.max(pageWidth * 0.85, 120), 0, 1);
         const angle = direction === 'next' ? -progress * maxAngle : progress * maxAngle;
         pageFlipLeaf.style.transform = `translateZ(0) rotateY(${angle}deg)`;
+        if (pageFlipShadow) {
+          pageFlipShadow.style.opacity = String(Math.sin(progress * Math.PI));
+        }
       }
 
       function onEnd() {
@@ -1227,15 +1240,21 @@
 
         pageFlipLeaf.classList.remove('dragging');
         pageFlipLeaf.classList.add('settling');
+        if (pageFlipShadow) {
+          pageFlipShadow.classList.remove('dragging');
+          pageFlipShadow.classList.add('settling');
+        }
 
         if (progress >= 0.22 && turnPage(direction, true)) {
           const endAngle = direction === 'next' ? -maxAngle : maxAngle;
           requestAnimationFrame(() => {
             pageFlipLeaf.style.transform = `translateZ(0) rotateY(${endAngle}deg)`;
+            if (pageFlipShadow) pageFlipShadow.style.opacity = '0';
           });
         } else {
           requestAnimationFrame(() => {
             pageFlipLeaf.style.transform = 'translateZ(0) rotateY(0deg)';
+            if (pageFlipShadow) pageFlipShadow.style.opacity = '0';
           });
         }
         flipTimer = setTimeout(clearFlipLeaf, 400);
