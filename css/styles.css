@@ -96,7 +96,7 @@ body {
 .book-title-input {
   display: block;
   border: 1px solid transparent;
-  background: transparent;
+  background-color: #f7f3eb;
   font-family: 'Playfair Display', serif;
   font-size: 1.04rem;
   font-weight: 700;
@@ -107,7 +107,7 @@ body {
   border-radius: 6px;
   width: 200px;
   max-width: 100%;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background-color 0.15s;
 }
 
 .book-title-input:hover,
@@ -143,33 +143,35 @@ body {
   padding: 6px 11px;
   border-radius: 6px;
   border: 1px solid #d7cdbc;
-  background: #fcfaf5;
-  color: var(--ink-primary);
+  background-color: #fcfaf5;
+  color: #2b241e;
+  -webkit-text-fill-color: #2b241e;
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.12s, border-color 0.12s;
+  transition: background-color 0.12s, border-color 0.12s;
 }
 
 .tool-btn:hover {
-  background: #efe8da;
+  background-color: #efe8da;
   border-color: #c5b7a1;
 }
 
 .tool-btn:active {
-  background: #e6dccb;
+  background-color: #e6dccb;
 }
 
 .tool-btn.primary {
-  background: #2b241e;
+  background-color: #2b241e;
   color: #fcf9f2;
+  -webkit-text-fill-color: #fcf9f2;
   border-color: #2b241e;
 }
 
 .tool-btn.primary:hover {
-  background: #3d332b;
+  background-color: #3d332b;
   border-color: #3d332b;
 }
 
@@ -204,13 +206,15 @@ body {
 
 .nav-pill .tool-btn {
   border: none;
-  background: transparent;
+  background-color: #efe8da;
+  color: #2b241e;
+  -webkit-text-fill-color: #2b241e;
   padding: 4px 7px;
   border-radius: 4px;
 }
 
 .nav-pill .tool-btn:hover:not(:disabled) {
-  background: #fcfaf5;
+  background-color: #fcfaf5;
 }
 
 .page-indicator {
@@ -295,22 +299,24 @@ body {
   padding: 7px 10px;
   border-radius: 5px;
   border: none;
-  background: transparent;
+  background-color: #fcfaf5;
   font-family: inherit;
   font-size: 0.81rem;
   font-weight: 500;
-  color: var(--ink-primary);
+  color: #2b241e;
+  -webkit-text-fill-color: #2b241e;
   cursor: pointer;
-  transition: background 0.1s, color 0.1s;
+  transition: background-color 0.1s, color 0.1s;
 }
 
 .paper-opt:hover {
-  background: #efe8da;
+  background-color: #efe8da;
 }
 
 .paper-opt.active {
-  background: #2b241e;
+  background-color: #2b241e;
   color: #fcf9f2;
+  -webkit-text-fill-color: #fcf9f2;
   font-weight: 600;
 }
 
@@ -1325,20 +1331,22 @@ body.is-dragging-item .canvas-item.selected {
   .mobile-page-tab {
     flex: 1;
     border: none;
-    background: transparent;
+    background-color: #f7f3eb;
     padding: 6px 10px;
     border-radius: 7px;
     font-family: inherit;
     font-size: 0.78rem;
     font-weight: 600;
-    color: var(--ink-muted);
+    color: #5e544a;
+    -webkit-text-fill-color: #5e544a;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
+    transition: background-color 0.15s, color 0.15s;
   }
 
   .mobile-page-tab.active {
-    background: var(--accent);
-    color: #fff;
+    background-color: var(--accent);
+    color: #ffffff;
+    -webkit-text-fill-color: #ffffff;
   }
 
   .book-cover {
