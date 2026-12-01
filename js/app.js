@@ -1656,10 +1656,19 @@
           .replace(/[^a-z0-9-_]+/gi, '-')
           .replace(/^-|-$/g, '') || 'buku-curhat';
 
+      const fileName = `${safeName}-hal-${pageNum}.png`;
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('Blob gagal dibuat');
+
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.download = `${safeName}-hal-${pageNum}.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.style.display = 'none';
+      link.download = fileName;
+      link.href = blobUrl;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
     } catch (err) {
       alert('Gagal mengunduh gambar halaman.');
     } finally {
