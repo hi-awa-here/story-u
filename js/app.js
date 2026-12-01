@@ -326,7 +326,7 @@
       } else if (item.type === 'text') {
         el.appendChild(buildTextNode(item, side));
       } else if (item.type === 'sticker') {
-        el.appendChild(buildStickerNode(item));
+        el.appendChild(buildStickerNode(item, side));
       }
 
       // Handles
@@ -606,11 +606,18 @@
     return box;
   }
 
-  function buildStickerNode(item) {
+  function getStickerFontSize(item, side) {
+    const rect = getCanvasRect(side);
+    const wPx = (item.w / 100) * rect.width;
+    const hPx = (item.h / 100) * rect.height;
+    return Math.round(clamp(Math.min(wPx, hPx) * 0.82, 10, 180));
+  }
+
+  function buildStickerNode(item, side = activeSide) {
     const box = document.createElement('div');
     box.className = 'sticker-box';
     box.textContent = item.emoji || '✨';
-    box.style.fontSize = 'clamp(28px, 5vw, 72px)';
+    box.style.fontSize = getStickerFontSize(item, side) + 'px';
     return box;
   }
 
@@ -674,20 +681,22 @@
           rotateVal.textContent = `${nextRot}°`;
         } else {
           // Corner Resize
+          const minW = item.type === 'sticker' ? 3 : 8;
+          const minH = item.type === 'sticker' ? 3 : 6;
           let nx = orig.x;
           let ny = orig.y;
           let nw = orig.w;
           let nh = orig.h;
 
-          if (handleType.includes('e')) nw = clamp(orig.w + dxPct, 8, 98);
-          if (handleType.includes('s')) nh = clamp(orig.h + dyPct, 6, 98);
+          if (handleType.includes('e')) nw = clamp(orig.w + dxPct, minW, 98);
+          if (handleType.includes('s')) nh = clamp(orig.h + dyPct, minH, 98);
           if (handleType.includes('w')) {
-            const nextW = clamp(orig.w - dxPct, 8, 98);
+            const nextW = clamp(orig.w - dxPct, minW, 98);
             nx = orig.x + (orig.w - nextW);
             nw = nextW;
           }
           if (handleType.includes('n')) {
-            const nextH = clamp(orig.h - dyPct, 6, 98);
+            const nextH = clamp(orig.h - dyPct, minH, 98);
             ny = orig.y + (orig.h - nextH);
             nh = nextH;
           }
@@ -731,6 +740,10 @@
             el.style.top = ny + '%';
             el.style.width = nw + '%';
             el.style.height = nh + '%';
+            if (item.type === 'sticker') {
+              const sBox = el.querySelector('.sticker-box');
+              if (sBox) sBox.style.fontSize = getStickerFontSize(item, side) + 'px';
+            }
           }
         }
       }
