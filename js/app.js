@@ -474,15 +474,16 @@
     const curve = Number(item.curve || 0);
     const fontSize = item.fontSize || 24;
     const textW = measureTextWidth(item);
+    const minVbW = Math.max(24, fontSize * 2);
     const vbW = item.customWidth
-      ? Math.round(clamp(maxPxWidth, Math.max(70, fontSize * 2.5), 2000))
-      : Math.round(clamp(textW + 32, Math.max(70, fontSize * 2.5), maxPxWidth));
-    const lines = wrapTextLines(item, Math.max(40, vbW - 32));
+      ? Math.round(clamp(maxPxWidth, minVbW, 2000))
+      : Math.round(clamp(textW + 24, minVbW, maxPxWidth));
+    const lines = wrapTextLines(item, Math.max(20, vbW - 24));
     const lineHeight = Math.round(fontSize * 1.28);
     const bend = (curve / 100) * (vbW * 0.34);
     const arcRise = Math.abs(bend) * 0.55;
-    const vbH = Math.round(Math.max(lines.length * lineHeight + arcRise + 18, fontSize * 1.8));
-    const startBaseY = (bend > 0 ? arcRise * 0.85 : 0) + fontSize * 1.05 + 6;
+    const vbH = Math.round(Math.max(lines.length * lineHeight + arcRise + 14, fontSize * 1.6));
+    const startBaseY = (bend > 0 ? arcRise * 0.85 : 0) + fontSize * 1.05 + 4;
     return { vbW, vbH, lines, lineHeight, bend, startBaseY };
   }
 
@@ -521,18 +522,18 @@
       document.body.removeChild(measurer);
 
       if (!item.customWidth) {
-        item.w = clamp((rect.width / canvasRect.width) * 100, 6, 92);
+        item.w = clamp((rect.width / canvasRect.width) * 100, 2, 92);
       }
-      item.h = clamp((rect.height / canvasRect.height) * 100, 4, 88);
+      item.h = clamp((rect.height / canvasRect.height) * 100, 2, 88);
     } else {
       const targetMaxW = item.customWidth
         ? (item.w / 100) * canvasRect.width
         : canvasRect.width * 0.9;
       const { vbW, vbH } = getCurvedMetrics(item, targetMaxW);
       if (!item.customWidth) {
-        item.w = clamp((vbW / canvasRect.width) * 100, 10, 94);
+        item.w = clamp((vbW / canvasRect.width) * 100, 3, 94);
       }
-      item.h = clamp((vbH / canvasRect.height) * 100, 5, 88);
+      item.h = clamp((vbH / canvasRect.height) * 100, 2, 88);
     }
 
     item.x = clamp(item.x, -4, 96 - item.w * 0.4);
@@ -681,8 +682,8 @@
           rotateVal.textContent = `${nextRot}°`;
         } else {
           // Corner Resize
-          const minW = item.type === 'sticker' ? 3 : 8;
-          const minH = item.type === 'sticker' ? 3 : 6;
+          const minW = item.type === 'sticker' || item.type === 'text' ? 2 : 8;
+          const minH = item.type === 'sticker' || item.type === 'text' ? 2 : 6;
           let nx = orig.x;
           let ny = orig.y;
           let nw = orig.w;
@@ -714,15 +715,15 @@
               const scaleW = nw / Math.max(orig.w, 1);
               const scaleH = nh / Math.max(orig.h, 1);
               const scale = (scaleW + scaleH) / 2;
-              const nextFont = clamp(Math.round(orig.fontSize * scale), 10, 96);
+              const nextFont = clamp(Math.round(orig.fontSize * scale), 6, 96);
               item.fontSize = nextFont;
               if (item.customWidth) {
-                item.w = clamp(orig.w * (nextFont / Math.max(orig.fontSize, 1)), 10, 96);
+                item.w = clamp(orig.w * (nextFont / Math.max(orig.fontSize, 1)), 2, 96);
               }
               fitTextItemBox(item, side);
               if (handleType.includes('w')) item.x = orig.x + (orig.w - item.w);
               if (handleType.includes('n')) item.y = orig.y + (orig.h - item.h);
-              fontSizeRange.value = clamp(item.fontSize, 12, 72);
+              fontSizeRange.value = clamp(item.fontSize, 6, 72);
               fontSizeVal.textContent = item.fontSize + 'px';
             }
             el.style.left = item.x + '%';
