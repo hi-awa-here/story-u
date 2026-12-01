@@ -320,6 +320,32 @@ body {
   font-weight: 600;
 }
 
+.swatch-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  padding: 4px 2px 2px;
+}
+
+.swatch-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(43, 36, 30, 0.22);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.swatch-btn:hover {
+  transform: scale(1.1);
+}
+
+.swatch-btn.active {
+  border-color: #2b241e;
+  box-shadow: 0 0 0 2px #fcfaf5, 0 0 0 3.5px #2b241e;
+}
+
 /* Workspace (Flex row so Inspector docks cleanly beside the book) */
 .workspace {
   position: relative;
@@ -355,6 +381,13 @@ body {
   box-shadow: var(--shadow-book);
   display: flex;
 }
+
+.book-cover[data-cover='brown'] { --cover-color: #5c3d28; --cover-dark: #3b2618; }
+.book-cover[data-cover='black'] { --cover-color: #2b2927; --cover-dark: #171615; }
+.book-cover[data-cover='sage']  { --cover-color: #445a49; --cover-dark: #2c3b2f; }
+.book-cover[data-cover='navy']  { --cover-color: #2d3e55; --cover-dark: #1c2838; }
+.book-cover[data-cover='maroon']{ --cover-color: #6b2d32; --cover-dark: #471b1f; }
+.book-cover[data-cover='linen'] { --cover-color: #a69076; --cover-dark: #7d6952; }
 
 /* Subtle stitched leather border */
 .book-cover::before {

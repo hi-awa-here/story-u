@@ -41,7 +41,9 @@
   const importJsonBtn = document.getElementById('importJsonBtn');
   const importJsonInput = document.getElementById('importJsonInput');
   const exportPdfBtn = document.getElementById('exportPdfBtn');
+  const exportImageBtn = document.getElementById('exportImageBtn');
   const printBookBtn = document.getElementById('printBookBtn');
+  const bookCoverEl = document.querySelector('.book-cover');
   const shareQuickBtn = document.getElementById('shareQuickBtn');
   const copyShareLinkBtn = document.getElementById('copyShareLinkBtn');
   const mobileLeftTab = document.getElementById('mobileLeftTab');
@@ -256,10 +258,19 @@
   // Render Spread & Pages
   function render() {
     bookTitleInput.value = state.title || 'Buku Curhatku';
+    bookCoverEl.setAttribute('data-cover', state.coverColor || 'brown');
     bookSpreadEl.setAttribute('data-paper', state.paper || 'lined');
+    const paperCol = state.paperColor || (state.paper === 'vintage' ? '#f4ead5' : '#fcf9f2');
+    bookSpreadEl.style.setProperty('--paper-cream', paperCol);
 
-    document.querySelectorAll('.paper-opt').forEach((btn) => {
+    document.querySelectorAll('#paperMenu .paper-opt').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.paper === state.paper);
+    });
+    document.querySelectorAll('#paperColorSwatches .swatch-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.paperColor === (state.paperColor || '#fcf9f2'));
+    });
+    document.querySelectorAll('#coverColorSwatches .swatch-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.coverColor === (state.coverColor || 'brown'));
     });
 
     const idx = state.currentSpreadIndex;
@@ -1365,7 +1376,26 @@
   document.querySelectorAll('#paperMenu .paper-opt').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.paper = btn.dataset.paper;
+      if (state.paper === 'vintage' && !state.paperColor) {
+        state.paperColor = '#f4ead5';
+      }
       paperMenu.hidden = true;
+      render();
+      scheduleSave();
+    });
+  });
+
+  document.querySelectorAll('#paperColorSwatches .swatch-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.paperColor = btn.dataset.paperColor;
+      render();
+      scheduleSave();
+    });
+  });
+
+  document.querySelectorAll('#coverColorSwatches .swatch-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.coverColor = btn.dataset.coverColor;
       render();
       scheduleSave();
     });
@@ -1435,6 +1465,8 @@
     return {
       title: parsed.title || 'Buku Curhatku',
       paper: parsed.paper || 'lined',
+      paperColor: parsed.paperColor || '',
+      coverColor: parsed.coverColor || 'brown',
       currentSpreadIndex: clamp(parsed.currentSpreadIndex || 0, 0, parsed.spreads.length - 1),
       spreads: parsed.spreads,
     };
@@ -1550,6 +1582,8 @@
         state = {
           title: parsed.title || 'Buku Curhatku',
           paper: parsed.paper || 'lined',
+          paperColor: parsed.paperColor || '',
+          coverColor: parsed.coverColor || 'brown',
           currentSpreadIndex: clamp(parsed.currentSpreadIndex || 0, 0, parsed.spreads.length - 1),
           spreads: parsed.spreads,
         };
@@ -1579,6 +1613,49 @@
     });
   }
 
+  exportImageBtn.addEventListener('click', async () => {
+    const origLabel = exportImageBtn.textContent;
+    exportImageBtn.disabled = true;
+    exportImageBtn.textContent = 'Menyiapkan gambar...';
+    deselectItem();
+
+    const targetSide = activeSide || 'left';
+    const targetPageEl = targetSide === 'left' ? leftPageEl : rightPageEl;
+    const pageNum = state.currentSpreadIndex * 2 + (targetSide === 'left' ? 1 : 2);
+    const paperBg = state.paperColor || (state.paper === 'vintage' ? '#f4ead5' : '#fcf9f2');
+
+    try {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+      document.body.classList.add('pdf-exporting');
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      const canvas = await window.html2canvas(targetPageEl, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: paperBg,
+        logging: false,
+      });
+
+      const safeName =
+        (state.title || 'buku-curhat')
+          .toLowerCase()
+          .replace(/[^a-z0-9-_]+/gi, '-')
+          .replace(/^-|-$/g, '') || 'buku-curhat';
+
+      const link = document.createElement('a');
+      link.download = `${safeName}-hal-${pageNum}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      alert('Gagal mengunduh gambar halaman.');
+    } finally {
+      document.body.classList.remove('pdf-exporting');
+      fileMenu.hidden = true;
+      exportImageBtn.disabled = false;
+      exportImageBtn.textContent = origLabel;
+    }
+  });
+
   exportPdfBtn.addEventListener('click', async () => {
     const origLabel = exportPdfBtn.textContent;
     exportPdfBtn.disabled = true;
@@ -1596,7 +1673,7 @@
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
-      const paperBg = state.paper === 'vintage' ? '#f4ead5' : '#fcf9f2';
+      const paperBg = state.paperColor || (state.paper === 'vintage' ? '#f4ead5' : '#fcf9f2');
 
       document.body.classList.add('pdf-exporting');
       let pdfPageCount = 0;
