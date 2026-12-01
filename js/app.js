@@ -329,7 +329,7 @@
         const inlineBtn = document.createElement('button');
         inlineBtn.type = 'button';
         inlineBtn.className = 'quick-action-btn';
-        inlineBtn.textContent = '✎ Teks';
+        inlineBtn.textContent = 'Ubah Teks';
         inlineBtn.title = 'Ubah isi teks langsung di halaman';
         inlineBtn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -341,7 +341,7 @@
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
       editBtn.className = 'quick-action-btn quick-open-inspector';
-      editBtn.textContent = '✏️ Edit';
+      editBtn.textContent = 'Edit';
       editBtn.title = 'Buka panel edit properti';
       editBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -353,7 +353,7 @@
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'quick-action-btn danger';
-      delBtn.textContent = '🗑️';
+      delBtn.textContent = 'Hapus';
       delBtn.title = 'Hapus elemen';
       delBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1460,7 +1460,7 @@
             text: `Lihat catatan "${state.title || 'Buku Curhatku'}"`,
             url: shareUrl,
           });
-          saveStatus.textContent = '✅ Link story dibagikan!';
+          saveStatus.textContent = 'Link story dibagikan';
           return;
         } catch (err) {
           if (err?.name === 'AbortError') return;
@@ -1469,8 +1469,8 @@
 
       if (copied) {
         const origText = copyShareLinkBtn.textContent;
-        copyShareLinkBtn.textContent = '✅ Link Tersalin!';
-        saveStatus.textContent = '✅ Link story tersalin! Siap dikirim';
+        copyShareLinkBtn.textContent = 'Link tersalin!';
+        saveStatus.textContent = 'Link story tersalin';
         setTimeout(() => {
           copyShareLinkBtn.textContent = origText;
         }, 2500);
@@ -1557,7 +1557,7 @@
   exportPdfBtn.addEventListener('click', async () => {
     const origLabel = exportPdfBtn.textContent;
     exportPdfBtn.disabled = true;
-    exportPdfBtn.textContent = '⏳ Membuat PDF...';
+    exportPdfBtn.textContent = 'Menyiapkan PDF...';
     deselectItem();
 
     const origIdx = state.currentSpreadIndex;
